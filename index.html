@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>幽游白书：魔强统一战 · HD Remaster</title>
+  <link rel="icon" type="image/png" href="./assets/hd_manga/ui/app_icon.png" />
+  <style>
+    :root {
+      --bg: #050811;
+      --surface: rgba(13, 18, 33, 0.88);
+      --surface-solid: #101627;
+      --border: rgba(128, 162, 224, 0.24);
+      --border-gold: rgba(255, 207, 92, 0.55);
+      --accent: #38e59b;
+      --accent-2: #52b0ff;
+      --gold: #ffcf5c;
+      --danger: #ff5b7e;
+      --text: #f2f5ff;
+      --muted: #98a8ca;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      position: relative;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 16px 14px;
+      gap: 10px;
+      overflow-x: hidden;
+    }
+    /* Full-bleed atmospheric 2K Dark Tournament cabinet backdrop */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: url('./assets/hd_manga/ui/title_bg.webp?v=ui_v1') center / cover no-repeat;
+      filter: blur(16px) brightness(0.32) saturate(1.15);
+      transform: scale(1.06);
+    }
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(circle at 50% 25%, rgba(28, 60, 100, 0.22) 0%, rgba(5, 8, 17, 0.88) 72%);
+    }
+
+    /* Sleek Commercial Console Top Bar */
+    .game-bar {
+      width: min(1320px, 97vw);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 16px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .brand-logo {
+      height: 40px;
+      width: auto;
+      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.8));
+      transition: transform 0.18s ease;
+    }
+    .brand:hover .brand-logo { transform: scale(1.04); }
+    .brand-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      width: fit-content;
+    }
+    .badge-manga { background: rgba(255, 207, 92, 0.14); color: #ffe599; border-color: rgba(255, 207, 92, 0.45); }
+    .badge-anime { background: rgba(56, 229, 155, 0.14); color: #6ef7c8; border-color: rgba(56, 229, 155, 0.42); }
+    .badge-raw   { background: rgba(255, 130, 71, 0.16); color: #ffba80; border-color: rgba(255, 130, 71, 0.42); }
+
+    .bar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .style-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(7, 10, 20, 0.85);
+      border: 1px solid rgba(110, 145, 210, 0.28);
+      border-radius: 10px;
+      padding: 3px;
+    }
+    .style-btn {
+      background: transparent;
+      color: #a9b8d8;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .style-btn:hover { color: #fff; background: rgba(255,255,255,0.06); }
+    .style-btn.active-manga { background: linear-gradient(135deg, #c68616, #874b10); color: #fff9e0; border-color: #ffcf5c; box-shadow: 0 0 12px rgba(255,207,92,0.28); }
+    .style-btn.active-anime { background: linear-gradient(135deg, #178a5d, #1f6db3); color: #fff; border-color: #49d9a1; box-shadow: 0 0 12px rgba(56,229,155,0.28); }
+    .style-btn.active-raw   { background: linear-gradient(135deg, #7c441e, #542814); color: #ffd9b3; border-color: #ff9c54; }
+
+    .nav-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(24, 33, 56, 0.9);
+      color: var(--text);
+      border: 1px solid rgba(115, 148, 212, 0.3);
+      border-radius: 9px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover:not(:disabled) { background: rgba(38, 52, 86, 0.96); border-color: var(--accent-2); transform: translateY(-1px); }
+    .nav-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .nav-btn.primary {
+      background: linear-gradient(135deg, #1b9465, #2176bf);
+      border-color: #5ef2b6;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(33, 118, 191, 0.35);
+    }
+    .nav-btn.primary:hover:not(:disabled) { filter: brightness(1.1); }
+    .nav-btn.icon-only { padding: 6px 10px; }
+    .nav-btn .k-hint {
+      font-size: 10px;
+      opacity: 0.72;
+      background: rgba(0,0,0,0.35);
+      padding: 1px 4px;
+      border-radius: 4px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+
+    /* Main Game Stage Viewport */
+    .stage-wrap {
+      width: 100%;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+    }
+    #viewport {
+      position: relative;
+      width: min(1240px, 96vw, calc((100vh - 132px) * 320 / 224));
+      aspect-ratio: 320 / 224;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid rgba(255, 207, 92, 0.32);
+      box-shadow:
+        0 26px 70px rgba(0, 0, 0, 0.8),
+        0 0 0 1px rgba(82, 176, 255, 0.18),
+        0 0 48px rgba(56, 229, 155, 0.12);
+      cursor: pointer;
+      transition: aspect-ratio 0.2s ease, width 0.2s ease;
+      will-change: transform;
+    }
+    #viewport.wide-16x9 {
+      width: min(1320px, 97vw, calc((100vh - 132px) * 16 / 9));
+      aspect-ratio: 16 / 9;
+    }
+    #viewport:fullscreen {
+      width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0; border: none;
+      display: flex; align-items: center; justify-content: center; background: #000;
+    }
+    #viewport:fullscreen canvas,
+    #viewport:fullscreen #screen-filter {
+      position: absolute; inset: 0; margin: auto;
+      width: min(100vw, calc(100vh * 320 / 224));
+      height: min(100vh, calc(100vw * 224 / 320));
+    }
+    #viewport.wide-16x9:fullscreen canvas,
+    #viewport.wide-16x9:fullscreen #screen-filter {
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+    }
+    #viewport canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #stage-canvas { z-index: 1; }
+    #base-canvas  { z-index: 2; }
+    #hd-canvas    { z-index: 3; pointer-events: none; }
+    #hud-canvas   { z-index: 4; pointer-events: none; }
+
+    /* Optional subtle visual polish filter overlay */
+    #screen-filter {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    #screen-filter.filter-crt {
+      opacity: 1;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.22) 3px,
+        rgba(0, 0, 0, 0.22) 4px
+      );
+    }
+    #screen-filter.filter-paper {
+      opacity: 1;
+      background: radial-gradient(circle at center, transparent 58%, rgba(16, 12, 6, 0.22) 100%);
+      mix-blend-mode: multiply;
+    }
+
+    /* Sleek in-viewport toast notification */
+    #toast {
+      position: absolute;
+      left: 50%;
+      bottom: 22px;
+      transform: translate(-50%, 16px);
+      z-index: 10;
+      pointer-events: none;
+      opacity: 0;
+      background: rgba(10, 16, 32, 0.92);
+      border: 1px solid var(--border-gold);
+      color: #fff6d6;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.65);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* Compact Bottom Control Legend Bar */
+    .footer-bar {
+      width: min(1240px, 96vw);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 15px;
+      backdrop-filter: blur(12px);
+    }
+    .status-pill { display: flex; align-items: center; gap: 7px; color: #dbe6ff; font-weight: 600; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .key-legend { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; color: #c4d2f0; }
+    .key-legend b { color: var(--accent); font-weight: 700; }
+    kbd {
+      display: inline-block;
+      background: rgba(8, 12, 24, 0.95);
+      border: 1px solid rgba(118, 148, 210, 0.42);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 11px;
+      font-family: ui-monospace, Consolas, monospace;
+      color: #fff;
+      margin: 0 1px;
+    }
+
+    /* Overlay Modals & Drawers */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(4, 7, 15, 0.76);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .overlay-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: min(880px, 95vw);
+      max-height: 86vh;
+      background: linear-gradient(160deg, #131c33, #0b1020);
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 12, 24, 0.65);
+    }
+    .modal-header h2 {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffe699;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .close-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      color: #fff;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .close-btn:hover { background: rgba(255, 91, 126, 0.25); border-color: var(--danger); }
+
+    /* Move List Drawer Layout */
+    .moves-body {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: 460px;
+      max-height: calc(86vh - 64px);
+      overflow: hidden;
+    }
+    .moves-roster {
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: rgba(6, 10, 20, 0.55);
+    }
+    .roster-tab {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #c5d4f5;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+    }
+    .roster-tab:hover { background: rgba(255,255,255,0.06); }
+    .roster-tab.active {
+      background: linear-gradient(135deg, rgba(28, 130, 95, 0.34), rgba(35, 110, 185, 0.34));
+      border-color: var(--gold);
+      color: #fff;
+    }
+    .roster-tab img {
+      width: 36px; height: 36px; border-radius: 8px; object-fit: cover;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    .roster-tab .rt-name { font-size: 13.5px; font-weight: 700; }
+    .roster-tab .rt-tag  { font-size: 10.5px; color: var(--gold); }
+
+    .moves-detail {
+      padding: 18px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .char-banner {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+    }
+    .char-banner img { width: 60px; height: 60px; border-radius: 10px; border: 2px solid var(--gold); }
+    .char-banner h3 { font-size: 20px; color: #fff8dc; }
+    .char-banner p  { font-size: 12.5px; color: var(--accent); margin-top: 2px; }
+
+    .move-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      background: rgba(8, 13, 26, 0.72);
+      border: 1px solid rgba(110, 145, 210, 0.22);
+    }
+    .move-item.super { border-color: rgba(255, 207, 92, 0.55); background: linear-gradient(135deg, rgba(64, 42, 10, 0.35), rgba(14, 22, 42, 0.85)); }
+    .move-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .move-name { font-size: 14.5px; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 7px; }
+    .move-type { font-size: 11px; padding: 2px 7px; border-radius: 5px; background: rgba(56, 229, 155, 0.16); color: var(--accent); }
+    .move-item.super .move-type { background: rgba(255, 207, 92, 0.22); color: var(--gold); }
+    .move-cmd { font-family: ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 700; color: #ffe599; background: rgba(0,0,0,0.45); padding: 3px 9px; border-radius: 6px; border: 1px solid rgba(255,207,92,0.3); }
+    .move-desc { font-size: 12.5px; color: #b7c6e6; line-height: 1.45; }
+
+    /* Settings Modal Tabs */
+    .tabs-nav {
+      display: flex;
+      gap: 6px;
+      padding: 12px 20px 0;
+      border-bottom: 1px solid var(--border);
+      background: rgba(8, 12, 24, 0.4);
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 8px 14px 11px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active { color: #ffe699; border-bottom-color: var(--gold); }
+    .tab-panel { display: none; padding: 18px 22px; overflow-y: auto; max-height: 62vh; }
+    .tab-panel.active { display: flex; flex-direction: column; gap: 16px; }
+
+    .setting-group {
+      background: rgba(8, 13, 26, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .setting-group h4 { font-size: 13.5px; color: var(--gold); letter-spacing: 0.4px; }
+    .slot-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(120,150,210,0.18);
+    }
+    .slot-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .slot-thumb {
+      width: 86px;
+      height: 60px;
+      border-radius: 7px;
+      object-fit: cover;
+      border: 1px solid rgba(255, 207, 92, 0.35);
+      background: rgba(6, 10, 22, 0.9);
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: #637499;
+    }
+    .slot-info { font-size: 13px; color: #dce6ff; min-width: 0; }
+    .slot-info b { color: #fff6d6; }
+    .slot-info .slot-title { display: block; font-size: 12px; color: #6ef7c8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 280px; }
+    .slot-info small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .slot-btns { display: flex; gap: 6px; flex-shrink: 0; }
+    .nav-btn.danger:hover:not(:disabled) { background: rgba(255, 91, 126, 0.28); border-color: var(--danger); }
+    .nav-btn.active-opt {
+      background: linear-gradient(135deg, rgba(28, 130, 95, 0.55), rgba(35, 110, 185, 0.55));
+      border-color: var(--gold);
+      color: #fff9e0;
+    }
+
+    .key-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 8px;
+    }
+    .key-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(120,150,210,0.2);
+      font-size: 13px;
+    }
+    .rebind-btn {
+      min-width: 82px;
+      text-align: center;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: #141d35;
+      color: #fff;
+      border: 1px solid rgba(120,155,220,0.4);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .rebind-btn.listening { background: #944d0e; border-color: var(--gold); color: #fff8d6; }
+
+    .range-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 13px; }
+    .range-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+    .toggle-grid { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: #d0dcf7; }
+    .toggle-grid label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+    .toggle-grid input { accent-color: var(--accent); }
+
+    @media (max-width: 760px) {
+      .moves-body { grid-template-columns: 1fr; }
+      .moves-roster { flex-direction: row; border-right: none; border-bottom: 1px solid var(--border); overflow-x: auto; }
+      .roster-tab { flex: 0 0 auto; }
+    }
+
+    #boot-splash {
+      position: absolute; inset: 0; z-index: 20;
+      background: radial-gradient(circle at 50% 42%, rgba(20, 36, 66, 0.94), rgba(5, 8, 17, 0.98));
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+    #boot-splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    #boot-splash img { width: min(360px, 64%); height: auto; filter: drop-shadow(0 8px 24px rgba(0,0,0,0.85)); }
+    .boot-spinner {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 3px solid rgba(255, 207, 92, 0.22); border-top-color: #38e59b;
+      animation: bootspin 0.8s linear infinite;
+    }
+    @keyframes bootspin { to { transform: rotate(360deg); } }
+    .boot-tip { font-size: 14px; font-weight: 700; color: #ffe599; letter-spacing: 0.6px; }
+  </style>
+</head>
+<body>
+  <header class="game-bar">
+    <div class="brand" id="brand-home" title="点击返回游戏标题界面">
+      <img src="./assets/hd_manga/ui/game_logo.webp?v=ui_v1" alt="幽游白书 魔强统一战" class="brand-logo" />
+      <div class="brand-meta">
+        <span class="brand-sub">HD Remaster · 全高清复刻版</span>
+        <span id="hd-badge" class="badge badge-manga">高清引擎加载中...</span>
+      </div>
+    </div>
+
+    <div class="bar-actions">
+      <div class="style-switcher" title="按 H 键可实时循环切换三种画风">
+        <button id="btn-style-manga" class="style-btn active-manga">🎨 全高清漫画复刻</button>
+        <button id="btn-style-raw" class="style-btn">🕹️ 1994原版对比</button>
+      </div>
+      <button id="btn-quick-battle" class="nav-btn primary" disabled>⚡ 秒进实战</button>
+      <button id="btn-moves" class="nav-btn">📜 出招表 <span class="k-hint">M</span></button>
+      <button id="btn-settings" class="nav-btn">🎮 设置 <span class="k-hint">Esc</span></button>
+      <button id="btn-mute" class="nav-btn icon-only" title="声音开关">🔊</button>
+      <button id="btn-fullscreen" class="nav-btn icon-only" title="全屏 1080P">⛶</button>
+    </div>
+  </header>
+
+  <main class="stage-wrap">
+    <div id="viewport">
+      <canvas id="stage-canvas" width="1920" height="1344"></canvas>
+      <canvas id="base-canvas"  width="1920" height="1344"></canvas>
+      <canvas id="hd-canvas"    width="1920" height="1344"></canvas>
+      <canvas id="hud-canvas"   width="1920" height="1344"></canvas>
+      <div id="screen-filter"></div>
+      <div id="boot-splash">
+        <img src="./assets/hd_manga/ui/game_logo.webp?v=ui_v1" alt="幽游白书 魔强统一战 HD" />
+        <div class="boot-spinner"></div>
+        <div class="boot-tip">正在加载全高清复刻引擎与 2K 漫画资源...</div>
+      </div>
+      <div id="toast"></div>
+    </div>
+
+    <footer class="footer-bar">
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span id="status-text">正在初始化全高清复刻引擎...</span>
+      </div>
+      <div class="key-legend">
+        <span><b>移动</b> <kbd>WASD</kbd>/<kbd>↑↓←→</kbd></span>
+        <span><b>轻攻/防/跳</b> <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></span>
+        <span><b>重击/换线</b> <kbd>U</kbd><kbd>I</kbd><kbd>O</kbd></span>
+        <span><b>快捷</b> <kbd>Enter</kbd>开始 · <kbd>H</kbd>画风 · <kbd>M</kbd>出招表 · <kbd>Esc</kbd>设置</span>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 11-Fighter Interactive Move List Drawer -->
+  <div id="drawer-moves" class="overlay-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>📜 全角色出招表与系统指南</h2>
+        <button class="close-btn" data-close="drawer-moves">关闭 (M / Esc)</button>
+      </div>
+      <div class="moves-body">
+        <div id="moves-roster" class="moves-roster"></div>
+        <div id="moves-detail" class="moves-detail"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Commercial Game Settings / Pause / Multi-Slot Saves / Key Remap Modal -->
+  <div id="modal-settings" class="overlay-backdrop">
+    <div class="modal-card" style="width: min(760px, 95vw);">
+      <div class="modal-header">
+        <h2>🎮 游戏菜单 · 存档、键位与画面设置</h2>
+        <button class="close-btn" data-close="modal-settings">继续游戏 (Esc)</button>
+      </div>
+      <div class="tabs-nav">
+        <button class="tab-btn active" data-tab="tab-saves">💾 永久存档与入口</button>
+        <button class="tab-btn" data-tab="tab-audio">🎧 音频与音效</button>
+        <button class="tab-btn" data-tab="tab-keys">⌨️ 键位自定义</button>
+        <button class="tab-btn" data-tab="tab-video">🎨 画面与实战演出</button>
+      </div>
+
+      <!-- Tab 1: Multi-Slot Persistent Saves & Quick Mode Jumps -->
+      <div id="tab-saves" class="tab-panel active">
+        <div class="setting-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h4>本地永久存档槽（F5 速存槽位 1 · F8 速读槽位 1）</h4>
+            <span style="font-size:11.5px;color:#6ef7c8;">✅ 已接入本地硬盘持久化，关掉重开不丢档</span>
+          </div>
+          <div id="save-slots-list"></div>
+        </div>
+        <div class="setting-group">
+          <h4>快捷场景直达</h4>
+          <div class="bar-actions">
+            <button id="btn-jump-arena" class="nav-btn primary">⚡ 暗黑武术会实战</button>
+            <button id="btn-jump-select" class="nav-btn">🎯 11人选人界面</button>
+            <button id="btn-jump-vs" class="nav-btn">🥊 VS对决过场</button>
+            <button id="btn-reset" class="nav-btn">🔄 重启回主标题</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: High-Definition Mastering Audio & Interactive SFX -->
+      <div id="tab-audio" class="tab-panel">
+        <div class="setting-group">
+          <h4>音质母带处理模式（消除老芯片刺耳感，增强打击低音与人声）</h4>
+          <div class="bar-actions">
+            <button class="nav-btn audio-mode-opt" data-audio-mode="remaster">🎧 现代影院母带 (推荐)</button>
+            <button class="nav-btn audio-mode-opt" data-audio-mode="arcade">🏟️ 街机厅重低音</button>
+            <button class="nav-btn audio-mode-opt" data-audio-mode="raw">🕹️ 1994 原版直出</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <h4>音量与互动音效</h4>
+          <div class="range-row">
+            <span>主音量</span>
+            <input type="range" id="rng-volume" min="0" max="100" value="78" />
+            <span id="val-volume" style="min-width:44px;text-align:right;color:#ffe699;">78%</span>
+          </div>
+          <div class="toggle-grid">
+            <label><input type="checkbox" id="chk-hd-sfx" checked /> 开启高清实战互动音效（重击低音炮、灵力满气共鸣、KO 终结震响与菜单微音）</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Custom Key Mapping -->
+      <div id="tab-keys" class="tab-panel">
+        <div class="setting-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h4>自定义键盘按键（点击右侧按钮后按任意键绑定）</h4>
+            <button id="btn-reset-keys" class="nav-btn">恢复默认键位</button>
+          </div>
+          <div id="key-grid" class="key-grid"></div>
+          <div id="gamepad-status" style="font-size:12px;color:#88f5d0;">🎮 已内置即插即用标准手柄支持（Xbox / PlayStation / Switch Pro）</div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Video FX, Aspect Ratio, Screen Filter & Advanced Toggles -->
+      <div id="tab-video" class="tab-panel">
+        <div class="setting-group">
+          <h4>画面比例与实战演出</h4>
+          <div class="bar-actions">
+            <button class="nav-btn aspect-opt" data-aspect="classic">📐 10:7 原版无损比例 (推荐)</button>
+            <button class="nav-btn aspect-opt" data-aspect="wide">📺 16:9 宽幕影院铺满</button>
+          </div>
+          <div class="toggle-grid" style="margin-top:4px;">
+            <label><input type="checkbox" id="chk-combat-fx" checked /> 实战高清动态演出（连击计数器、灵力蓄满提示、K.O.! 震撼大字）</label>
+            <label><input type="checkbox" id="chk-screen-shake" checked /> 重击 / 必杀 / KO 屏幕微震反馈</label>
+          </div>
+        </div>
+        <div class="setting-group">
+          <h4>灵气与必杀技特效泛光</h4>
+          <div class="range-row">
+            <span>灵气光晕强度</span>
+            <input type="range" id="rng-bloom" min="0" max="120" value="72" />
+            <span id="val-bloom" style="min-width:44px;text-align:right;color:#ffe699;">72%</span>
+          </div>
+        </div>
+        <div class="setting-group">
+          <h4>屏幕画面质感滤镜</h4>
+          <div class="bar-actions">
+            <button class="nav-btn filter-opt" data-filter="none">✨ 纯净高清 (推荐)</button>
+            <button class="nav-btn filter-opt" data-filter="paper">📜 柔和漫画纸纹</button>
+            <button class="nav-btn filter-opt" data-filter="crt">📺 复古街机扫描线</button>
+          </div>
+        </div>
+        <div class="setting-group">
+          <h4>高级图层与开发者调试（可选）</h4>
+          <div class="toggle-grid">
+            <label><input type="checkbox" id="chk-chars" checked /> 全 11 角色高清替换</label>
+            <label><input type="checkbox" id="chk-stage" checked /> 2K 高清场景背景</label>
+            <label><input type="checkbox" id="chk-hud" checked /> 高清菜单、头像与战斗 UI</label>
+            <label><input type="checkbox" id="chk-debug" /> 显示角色锚点调试框</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./wasm/gpgx_hd.js"></script>
+  <script type="module" src="./js/main.js?v=prod_v11"></script>
+</body>
+</html>

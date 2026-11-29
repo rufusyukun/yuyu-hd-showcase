@@ -1,0 +1,73 @@
+{
+  "stages": [
+    {
+      "id": 0,
+      "slug": "arena",
+      "cn": "斗技场",
+      "prompt": "1990s Japanese anime background art, Dark Tournament martial arts stadium arena, stone tiled coliseum floor, arched stone stands and pagoda roofs under overcast dramatic sky, hand-painted gouache",
+      "signature": "a099869a",
+      "r11": 3,
+      "r16": 1
+    },
+    {
+      "id": 1,
+      "slug": "spirit_world",
+      "cn": "灵界",
+      "prompt": "1990s Japanese anime background art, Spirit World fantasy palace fortress with blue stone castle towers and golden spires, sunny sky with clouds, sandy courtyard arena floor, hand-painted gouache",
+      "signature": "c9fd2d78",
+      "r11": 3,
+      "r16": 1
+    },
+    {
+      "id": 2,
+      "slug": "subspace_1",
+      "cn": "亚空间1",
+      "prompt": "1990s Japanese anime background art, surreal mystical subspace dimension with glowing electric blue perspective grid floor and ceiling, floating golden diamond energy portals in starry void",
+      "signature": "2cf53e74",
+      "r11": 3,
+      "r16": 1
+    },
+    {
+      "id": 3,
+      "slug": "demon_world",
+      "cn": "魔界",
+      "prompt": "1990s Japanese anime background art, Demon World alien wasteland under deep purple twilight sky with giant dark mushroom-shaped rock pillars, lightning beam, rocky cliffs and arid orange ground",
+      "signature": "d0caded6",
+      "r11": 3,
+      "r16": 1
+    },
+    {
+      "id": 4,
+      "slug": "cave",
+      "cn": "洞窟",
+      "prompt": "1990s Japanese anime background art, underground cavern with dark blue jagged cave rocks and stalactites illuminated by eerie blue spirit energy veins, glowing mist over rocky cave floor",
+      "signature": "594ae550",
+      "r11": 3,
+      "r16": 1
+    },
+    {
+      "id": 5,
+      "slug": "forest",
+      "cn": "魔性之森",
+      "prompt": "1990s Japanese anime background art, dense mystical forest with towering ancient dark green tree trunks, hanging vines, sunlit misty forest canopy, earthy grass and fern clearing floor",
+      "signature": "5aebeacf",
+      "r11": 3,
+      "r16": 1
+    },
+    {
+      "id": 6,
+      "slug": "subspace_2",
+      "cn": "亚空间2",
+      "prompt": "1990s Japanese anime background art, dark cosmic subspace void filled with deep blue-purple nebula clouds, glowing stars, and floating WWII warship and fighter plane wreckage debris",
+      "signature": "22c0baad",
+      "r11": 3,
+      "r16": 1
+    },
+    {
+      "id": 7,
+      "slug": "training_cliff",
+      "cn": "荒野悬崖",
+      "signature": "01486e45"
+    }
+  ]
+}

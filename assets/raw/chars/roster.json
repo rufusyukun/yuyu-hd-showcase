@@ -1,0 +1,115 @@
+{
+  "total_playable": 1148,
+  "characters": [
+    {
+      "char_id": 0,
+      "slug": "genkai",
+      "cn_name": "幻海",
+      "tile_bank": 917504,
+      "map_base": 768586,
+      "pal_base": 780474,
+      "frame_count": 130,
+      "playable_count": 130
+    },
+    {
+      "char_id": 1,
+      "slug": "kurama",
+      "cn_name": "藏马",
+      "tile_bank": 1048576,
+      "map_base": 780602,
+      "pal_base": 790106,
+      "frame_count": 104,
+      "playable_count": 102
+    },
+    {
+      "char_id": 2,
+      "slug": "kuwabara",
+      "cn_name": "桑原",
+      "tile_bank": 1179648,
+      "map_base": 790234,
+      "pal_base": 802378,
+      "frame_count": 164,
+      "playable_count": 120
+    },
+    {
+      "char_id": 3,
+      "slug": "yusuke",
+      "cn_name": "幽助",
+      "tile_bank": 1310720,
+      "map_base": 802506,
+      "pal_base": 813402,
+      "frame_count": 156,
+      "playable_count": 97
+    },
+    {
+      "char_id": 4,
+      "slug": "hiei",
+      "cn_name": "飞影",
+      "tile_bank": 1441792,
+      "map_base": 813530,
+      "pal_base": 825130,
+      "frame_count": 162,
+      "playable_count": 116
+    },
+    {
+      "char_id": 5,
+      "slug": "sensui",
+      "cn_name": "仙水",
+      "tile_bank": 1572864,
+      "map_base": 825258,
+      "pal_base": 834874,
+      "frame_count": 130,
+      "playable_count": 93
+    },
+    {
+      "char_id": 6,
+      "slug": "jin",
+      "cn_name": "阵",
+      "tile_bank": 1703936,
+      "map_base": 835002,
+      "pal_base": 846090,
+      "frame_count": 136,
+      "playable_count": 109
+    },
+    {
+      "char_id": 7,
+      "slug": "itsuki",
+      "cn_name": "树",
+      "tile_bank": 1835008,
+      "map_base": 846218,
+      "pal_base": 856010,
+      "frame_count": 110,
+      "playable_count": 93
+    },
+    {
+      "char_id": 8,
+      "slug": "elder_toguro",
+      "cn_name": "户愚吕兄",
+      "tile_bank": 1966080,
+      "map_base": 856138,
+      "pal_base": 865850,
+      "frame_count": 140,
+      "playable_count": 105
+    },
+    {
+      "char_id": 9,
+      "slug": "chu",
+      "cn_name": "酎",
+      "tile_bank": 2097152,
+      "map_base": 865978,
+      "pal_base": 877498,
+      "frame_count": 116,
+      "playable_count": 101
+    },
+    {
+      "char_id": 10,
+      "slug": "younger_toguro",
+      "cn_name": "户愚吕弟",
+      "tile_bank": 2228224,
+      "map_base": 877626,
+      "pal_base": 888474,
+      "frame_count": 104,
+      "playable_count": 82
+    }
+  ]
+}
