@@ -35,7 +35,7 @@ export class HDCharSelectRenderer {
     this._lastHoverByBox.clear();
   }
 
-  _identifyCursor(mod, vramPtr, tile, fallbackIdx) {
+  _identifyCursor(mod, vramPtr, tile) {
     // 1. Primary: exact 32-byte VRAM tile-0 hash (works both live & from savestate!)
     let h = 2166136261;
     const base = tile * 32;
@@ -61,9 +61,8 @@ export class HDCharSelectRenderer {
       }
     }
 
-    // 3. Fallback
-    const idx = fallbackIdx % 4;
-    return { slot: idx, boxSlot: idx, isCom: false, label: CURSOR_LABELS[idx], color: CURSOR_COLORS[idx], dark: CURSOR_DARKS[idx] };
+    // 3. Reject non-cursor / uninitialized / transition sprites so phantom 3P/4P slots never appear!
+    return null;
   }
 
   async loadAssets() {
@@ -132,7 +131,7 @@ export class HDCharSelectRenderer {
         const szb = (sl >> 8) & 0xF;
         const sw = (((szb >> 2) & 3) + 1) * 8;
         const sh = ((szb & 3) + 1) * 8;
-        if (tile >= 0x10 && tile < 0x3C) {
+        if (tile >= 0x10 && tile < 0x3C && sx >= 0 && sx <= 312 && sy >= 24 && sy <= 140) {
           const existing = cursors.find(c => Math.abs(c.y - sy) <= 4 && Math.abs(c.x - sx) <= 20);
           if (!existing) {
             cursors.push({ x: sx, y: sy, tile, slot: cursors.length });
@@ -171,8 +170,10 @@ export class HDCharSelectRenderer {
       rosterList.push({ inst, wx, wy, wramFlip, isBack, highlighted: false });
     }
 
-    // Highlight closest fighter to each live cursor & record hovered name for bottom player slot box!
+    // Highlight closest fighter to each live verified cursor & record hovered name for bottom player slot box!
     for (const cur of cursors) {
+      cur.meta = this._identifyCursor(mod, vramPtr, cur.tile);
+      if (!cur.meta) continue;
       let best = null, bestDist = 9999;
       for (const item of rosterList) {
         const dx = item.wx - cur.x;
@@ -298,7 +299,8 @@ export class HDCharSelectRenderer {
     }
     const activeBoxes = new Set();
     for (const cur of cursors) {
-      const meta = this._identifyCursor(mod, vramPtr, cur.tile, cur.slot);
+      const meta = this._identifyCursor(mod, vramPtr, cur.tile);
+      if (!meta) continue;
       const color = meta.color;
       const dark = meta.dark;
       const label = meta.label;
