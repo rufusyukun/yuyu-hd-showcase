@@ -2,7 +2,22 @@
 // 彻底解决原版 MD 选人界面“前排5人高清+后排6人马赛克”、“幽助盖住1P箭头”和“未选中全员过亮”三大顽疾！
 
 const CURSOR_COLORS = ['#ff3b5c', '#38a8ff', '#38e59b', '#ffcf45'];
+const CURSOR_DARKS  = ['#4a0c18', '#0b2b52', '#0a3d29', '#4d3506'];
 const CURSOR_LABELS = ['1P', '2P', '3P', '4P'];
+
+// Exact 32-byte FNV-1a hashes of the 8 hardware cursor tile-0 graphics in ROM (0x24b1a0..0x24b55f):
+// Works 100% accurately both in live gameplay AND after loading a savestate!
+const CURSOR_TILE_HASHES = {
+  '307d0aad': { slot: 0, boxSlot: 0, isCom: false, label: '1P',  color: '#ff3b5c', dark: '#4a0c18' },
+  '43c473c4': { slot: 1, boxSlot: 1, isCom: false, label: '2P',  color: '#38a8ff', dark: '#0b2b52' },
+  '800ce592': { slot: 2, boxSlot: 2, isCom: false, label: '3P',  color: '#38e59b', dark: '#0a3d29' },
+  '95f2bd04': { slot: 3, boxSlot: 3, isCom: false, label: '4P',  color: '#ffcf45', dark: '#4d3506' },
+  '1f595472': { slot: 0, boxSlot: 1, isCom: true,  label: 'COM', color: '#38a8ff', dark: '#0b2b52' },
+  'cc20df8d': { slot: 1, boxSlot: 2, isCom: true,  label: 'COM', color: '#38e59b', dark: '#0a3d29' },
+  'a3d03e7e': { slot: 2, boxSlot: 3, isCom: true,  label: 'COM', color: '#ffcf45', dark: '#4d3506' },
+  'bf809263': { slot: 3, boxSlot: 3, isCom: true,  label: 'COM', color: '#c084fc', dark: '#361254' },
+};
+
 const FULL_CN_NAMES = [
   '幻海', '藏马', '桑原和真', '浦饭幽助', '飞影',
   '仙水忍', '阵', '树', '户愚吕兄', '酎', '户愚吕弟'
@@ -13,6 +28,42 @@ export class HDCharSelectRenderer {
   constructor() {
     this.bgImg = null;
     this.loaded = false;
+    this._lastHoverByBox = new Map(); // boxSlot -> cid (so confirmed 1P name stays visible when picking COM!)
+  }
+
+  resetSession() {
+    this._lastHoverByBox.clear();
+  }
+
+  _identifyCursor(mod, vramPtr, tile, fallbackIdx) {
+    // 1. Primary: exact 32-byte VRAM tile-0 hash (works both live & from savestate!)
+    let h = 2166136261;
+    const base = tile * 32;
+    for (let i = 0; i < 32; i++) {
+      h ^= mod.HEAPU8[vramPtr + ((base + i) ^ 1)];
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    const hex = h.toString(16).padStart(8, '0');
+    if (CURSOR_TILE_HASHES[hex]) return CURSOR_TILE_HASHES[hex];
+
+    // 2. Secondary: live ROM address mapping fallback
+    const romMapPtr = mod._gpgx_get_vram_rom_map_ptr?.();
+    if (romMapPtr) {
+      const raddr = mod.HEAPU32[(romMapPtr >> 2) + tile];
+      if (raddr >= 0x24b1a0 && raddr < 0x24b320) {
+        const p = Math.min(3, Math.floor((raddr - 0x24b1a0) / 0x60));
+        return { slot: p, boxSlot: p, isCom: false, label: CURSOR_LABELS[p], color: CURSOR_COLORS[p], dark: CURSOR_DARKS[p] };
+      }
+      if (raddr >= 0x24b3e0 && raddr < 0x24b560) {
+        const p = Math.min(3, Math.floor((raddr - 0x24b3e0) / 0x60));
+        const b = Math.min(3, p + 1);
+        return { slot: p, boxSlot: b, isCom: true, label: 'COM', color: CURSOR_COLORS[b], dark: CURSOR_DARKS[b] };
+      }
+    }
+
+    // 3. Fallback
+    const idx = fallbackIdx % 4;
+    return { slot: idx, boxSlot: idx, isCom: false, label: CURSOR_LABELS[idx], color: CURSOR_COLORS[idx], dark: CURSOR_DARKS[idx] };
   }
 
   async loadAssets() {
@@ -84,9 +135,12 @@ export class HDCharSelectRenderer {
         if (tile >= 0x10 && tile < 0x3C) {
           const existing = cursors.find(c => Math.abs(c.y - sy) <= 4 && Math.abs(c.x - sx) <= 20);
           if (!existing) {
-            cursors.push({ x: sx, y: sy, slot: cursors.length });
+            cursors.push({ x: sx, y: sy, tile, slot: cursors.length });
           } else {
-            existing.x = Math.min(existing.x, sx);
+            if (sx < existing.x) {
+              existing.x = sx;
+              existing.tile = tile; // Leftmost 8x24 half carries the exact 1P/2P/3P/4P/COM tile-0 graphic!
+            }
           }
         } else {
           for (const inst of allFighters) {
@@ -242,9 +296,22 @@ export class HDCharSelectRenderer {
       hudCtx.fillText('选择参战角色  ·  CHARACTER SELECT', W * 0.5, barY + barH * 0.52);
       hudCtx.restore();
     }
+    const activeBoxes = new Set();
     for (const cur of cursors) {
-      const color = CURSOR_COLORS[cur.slot % CURSOR_COLORS.length];
-      const label = CURSOR_LABELS[cur.slot % CURSOR_LABELS.length];
+      const meta = this._identifyCursor(mod, vramPtr, cur.tile, cur.slot);
+      const color = meta.color;
+      const dark = meta.dark;
+      const label = meta.label;
+      const boxSlot = meta.boxSlot;
+      activeBoxes.add(boxSlot);
+      if (!meta.isCom) {
+        // If player backed out to 1P selection, clear stale COM remembered name in boxSlot+1
+        this._lastHoverByBox.delete(boxSlot + 1);
+      }
+      if (cur.hoveredCid !== undefined) {
+        this._lastHoverByBox.set(boxSlot, cur.hoveredCid);
+      }
+
       const ax = (cur.x + 4) * scaleX;
       const ay = (cur.y + 10) * scaleY;
       const pulse = 1 + 0.05 * Math.sin(performance.now() * 0.01);
@@ -269,14 +336,14 @@ export class HDCharSelectRenderer {
       const grad = hudCtx.createLinearGradient(-sz, -sz, sz * 1.5, sz);
       grad.addColorStop(0, '#ffffff');
       grad.addColorStop(0.35, color);
-      grad.addColorStop(1, '#4a0c18');
+      grad.addColorStop(1, dark);
       hudCtx.fillStyle = grad;
       hudCtx.fill();
       hudCtx.lineWidth = Math.max(2.5, scaleX * 0.65);
       hudCtx.strokeStyle = '#fff9d6';
       hudCtx.stroke();
 
-      hudCtx.font = `900 ${Math.round(8.8 * scaleX)}px "Microsoft YaHei", sans-serif`;
+      hudCtx.font = `900 ${Math.round((meta.isCom ? 7.2 : 8.8) * scaleX)}px "Microsoft YaHei", sans-serif`;
       hudCtx.textAlign = 'center';
       hudCtx.textBaseline = 'middle';
       hudCtx.fillStyle = '#ffffff';
@@ -284,29 +351,40 @@ export class HDCharSelectRenderer {
       hudCtx.fillText(label, sz * 0.82, -sz * 0.02);
       hudCtx.restore();
 
-      // Draw crisp 1080P hovered fighter name cleanly inside the bottom 4 player slot boxes (y ≈ 188)!
+      // Draw crisp 1080P hovered fighter name cleanly inside the active player/COM bottom slot box!
       if (cur.hoveredCid !== undefined) {
-        const boxCenterX = (42 + (cur.slot % 4) * 80) * scaleX;
-        const nameY = 192 * scaleY;
-        const fname = FULL_CN_NAMES[cur.hoveredCid] || '';
-        hudCtx.save();
-        hudCtx.font = `900 ${Math.round(13.5 * scaleX)}px "Microsoft YaHei", "PingFang SC", sans-serif`;
-        hudCtx.textAlign = 'center';
-        hudCtx.textBaseline = 'middle';
-        hudCtx.shadowColor = 'rgba(0, 0, 0, 0.95)';
-        hudCtx.shadowBlur = 10;
-        hudCtx.lineWidth = Math.max(3, scaleX * 0.9);
-        hudCtx.strokeStyle = '#0c1222';
-        hudCtx.strokeText(fname, boxCenterX, nameY);
-        const ng = hudCtx.createLinearGradient(boxCenterX, nameY - 12 * scaleY, boxCenterX, nameY + 12 * scaleY);
-        ng.addColorStop(0, '#fff9d6');
-        ng.addColorStop(1, color);
-        hudCtx.fillStyle = ng;
-        hudCtx.fillText(fname, boxCenterX, nameY);
-        hudCtx.restore();
+        this._drawSlotName(hudCtx, boxSlot, FULL_CN_NAMES[cur.hoveredCid] || '', color, false, scaleX, scaleY);
       }
     }
 
+    // Also keep previously confirmed slot names (e.g. 1P's locked pick in slot 0 while picking COM in slot 1!)
+    for (const [bSlot, cid] of this._lastHoverByBox.entries()) {
+      if (activeBoxes.has(bSlot)) continue;
+      const fname = FULL_CN_NAMES[cid];
+      if (!fname) continue;
+      this._drawSlotName(hudCtx, bSlot, `${fname} ✓`, CURSOR_COLORS[bSlot % CURSOR_COLORS.length], true, scaleX, scaleY);
+    }
+
     return true;
+  }
+
+  _drawSlotName(hudCtx, boxSlot, text, color, isConfirmed, scaleX, scaleY) {
+    const boxCenterX = (42 + (boxSlot % 4) * 80) * scaleX;
+    const nameY = 192 * scaleY;
+    hudCtx.save();
+    hudCtx.font = `900 ${Math.round((isConfirmed ? 11.5 : 13.5) * scaleX)}px "Microsoft YaHei", "PingFang SC", sans-serif`;
+    hudCtx.textAlign = 'center';
+    hudCtx.textBaseline = 'middle';
+    hudCtx.shadowColor = 'rgba(0, 0, 0, 0.95)';
+    hudCtx.shadowBlur = 10;
+    hudCtx.lineWidth = Math.max(3, scaleX * 0.85);
+    hudCtx.strokeStyle = '#0c1222';
+    hudCtx.strokeText(text, boxCenterX, nameY);
+    const ng = hudCtx.createLinearGradient(boxCenterX, nameY - 12 * scaleY, boxCenterX, nameY + 12 * scaleY);
+    ng.addColorStop(0, '#fff9d6');
+    ng.addColorStop(1, isConfirmed ? '#7bf5c2' : color);
+    hudCtx.fillStyle = ng;
+    hudCtx.fillText(text, boxCenterX, nameY);
+    hudCtx.restore();
   }
 }
