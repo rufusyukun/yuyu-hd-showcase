@@ -42,7 +42,7 @@ export class AllCharsHDRenderer {
     this.roster = null;
     this.charFramesMeta = new Array(11).fill(null);
     this.styles = {
-      manga: makeStyleBucket('./assets/hd_manga/chars', 'manga_v6'),
+      manga: makeStyleBucket('./assets/hd_manga/chars', 'manga_v7'),
       anime: makeStyleBucket('./assets/hd/chars', '2k_v3'),
     };
     this.styleMode = 'manga';
