@@ -174,8 +174,8 @@ export class HDFXUpscaler {
       const r = srcBytes[i];
       const g = srcBytes[i + 1];
       const b = srcBytes[i + 2];
-      // Exact cobalt/navy blue wallpaper chroma mask (100% separates wallpaper from white/black/gold/red text!)
-      if (r <= 14 && b >= 68 && b > g + 22) {
+      // Exact cobalt/navy blue wallpaper chroma mask — excludes TEAM B's bright sky-blue (0,136,238) badge!
+      if (r <= 14 && g <= 108 && b >= 68 && b <= 212 && b > g + 36) {
         kb[i] = kb[i + 1] = kb[i + 2] = kb[i + 3] = 0;
       } else {
         kb[i] = r;

@@ -314,6 +314,15 @@ export class AudioStreamer {
     }
   }
 
+  // Clear queued audio samples cleanly on pause / loadState / reset to eliminate clicks & stale tails
+  flushBuffer() {
+    this.readIdx = 0;
+    this.writeIdx = 0;
+    this.buffered = 0;
+    this.leftBuf.fill(0);
+    this.rightBuf.fill(0);
+  }
+
   // =========================================================================
   // High-Definition Interactive Synth SFX (Non-intrusive, studio-grade polish)
   // =========================================================================

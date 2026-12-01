@@ -18,7 +18,7 @@ export class HDStageRenderer {
   }
 
   get loadedCount() {
-    return this.styleLoadedCount[this.styleMode] || this.styleLoadedCount.anime || 0;
+    return this.styleLoadedCount[this.styleMode] || this.styleLoadedCount.manga || this.styleLoadedCount.anime || 0;
   }
 
   setStyle(mode) {
@@ -134,7 +134,9 @@ export class HDStageRenderer {
     }
 
     const activeMap = this.styleImages[this.styleMode];
-    const imgs = activeMap.get(this.currentStage.slug) || this.styleImages.anime.get(this.currentStage.slug);
+    const imgs = activeMap.get(this.currentStage.slug)
+      || this.styleImages.manga.get(this.currentStage.slug)
+      || this.styleImages.anime.get(this.currentStage.slug);
     if (!imgs || !imgs.planeB) return false;
 
     const vramPtr = mod._gpgx_get_vram_ptr();
@@ -171,15 +173,19 @@ export class HDStageRenderer {
       this._drawWrappedPlane(ctx, imgs.planeA, hsA, vsA, scaleX, scaleY);
     }
 
-    // Screen fade / dim from CRAM brightness
+    // Screen fade / dim from CRAM brightness: check max brightness across ALL 4 palettes so dark-palette stages never falsely dim!
     const cramPtr = mod._gpgx_get_cram_ptr();
-    let bright = 0;
-    for (let c = 1; c < 16; c++) {
-      const w = mod.HEAPU16[(cramPtr >> 1) + c];
-      bright += (w & 7) + ((w >> 3) & 7) + ((w >> 6) & 7);
+    let maxPalBright = 0;
+    for (let pal = 0; pal < 4; pal++) {
+      let palBright = 0;
+      for (let c = 1; c < 16; c++) {
+        const w = mod.HEAPU16[(cramPtr >> 1) + pal * 16 + c];
+        palBright += (w & 7) + ((w >> 3) & 7) + ((w >> 6) & 7);
+      }
+      if (palBright > maxPalBright) maxPalBright = palBright;
     }
-    if (bright < 40) {
-      const alpha = Math.min(0.95, 1 - bright / 40);
+    if (maxPalBright < 36) {
+      const alpha = Math.min(0.95, 1 - maxPalBright / 36);
       ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(2)})`;
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
     }

@@ -1,12 +1,12 @@
-import { AudioStreamer, AUDIO_MODES } from './audio.js?v=prod_v14';
-import { AllCharsHDRenderer } from './hd-renderer.js?v=prod_v14';
-import { HDStageRenderer } from './hd-stage.js?v=prod_v14';
-import { HDBattleHUD } from './hd-hud.js?v=prod_v14';
-import { HDFXUpscaler } from './hd-fx.js?v=prod_v14';
-import { HDCharSelectRenderer } from './hd-charselect.js?v=prod_v14';
-import { HDMenuRenderer } from './hd-menus.js?v=prod_v14';
-import { CHARACTER_MOVELIST, SYSTEM_GUIDE } from './movelist.js?v=prod_v14';
-import { SaveSlotStore, captureCompositeThumbnail } from './save-store.js?v=prod_v14';
+import { AudioStreamer, AUDIO_MODES } from './audio.js?v=prod_v15';
+import { AllCharsHDRenderer } from './hd-renderer.js?v=prod_v15';
+import { HDStageRenderer } from './hd-stage.js?v=prod_v15';
+import { HDBattleHUD } from './hd-hud.js?v=prod_v15';
+import { HDFXUpscaler } from './hd-fx.js?v=prod_v15';
+import { HDCharSelectRenderer } from './hd-charselect.js?v=prod_v15';
+import { HDMenuRenderer } from './hd-menus.js?v=prod_v15';
+import { CHARACTER_MOVELIST, SYSTEM_GUIDE } from './movelist.js?v=prod_v15';
+import { SaveSlotStore, captureCompositeThumbnail } from './save-store.js?v=prod_v15';
 
 const MD_BTN = {
   UP: 0x0001, DOWN: 0x0002, LEFT: 0x0004, RIGHT: 0x0008,
@@ -262,8 +262,16 @@ function applyHDToggles() {
   hudHD.enabled = isHD && chkHud.checked;
   charsHD.showDebug = chkDebug.checked;
 
+  if (!stageHD.enabled) stageCtx.clearRect(0, 0, stageCanvas.width, stageCanvas.height);
+  if (!charsHD.enabled && !charsHD.bustsEnabled) hdCtx.clearRect(0, 0, hdCanvas.width, hdCanvas.height);
+  if (!hudHD.enabled) hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
+
   if (mod) {
     charsHD.syncVdpHideMask(mod);
+    if (!charsHD.enabled && !charsHD.bustsEnabled) {
+      const vramHidePtr = mod._gpgx_get_hd_hide_vram_ptr();
+      mod.HEAPU8.subarray(vramHidePtr, vramHidePtr + 2048).fill(0);
+    }
     if (!stageHD.enabled) mod._gpgx_set_hd_bg_transparent(0);
     if (!hudHD.enabled) mod._gpgx_set_hd_hide_top_lines(0);
   }
@@ -409,14 +417,25 @@ function renderKeyBindings() {
   });
 }
 
+function clearAllInputs() {
+  pressedKeys.clear();
+  padStateP1 = 0;
+  latchedPadP1 = 0;
+  latchFramesLeft = 0;
+}
+
 function openModal(el) {
   audio.init();
+  audio.flushBuffer();
   audio.playUiClick(680);
+  // Exit viewport fullscreen so body-level modals are always cleanly visible!
+  if (document.fullscreenElement) {
+    document.exitFullscreen?.().catch(() => {});
+  }
   closeAllModals(false);
   el.classList.add('open');
   pausedByUI = true;
-  pressedKeys.clear();
-  padStateP1 = 0;
+  clearAllInputs();
   if (el === drawerMoves) renderMoveList(activeP1Cid);
   if (el === modalSettings) {
     renderSaveSlots();
@@ -563,11 +582,17 @@ function recomputeKeyPad() {
   padStateP1 = m;
 }
 
+window.addEventListener('blur', clearAllInputs);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) clearAllInputs();
+});
+
 window.addEventListener('keydown', (e) => {
   audio.init();
 
   if (listeningActionKey) {
     e.preventDefault();
+    if (e.repeat) return;
     if (e.code !== 'Escape') {
       userBindings[listeningActionKey] = e.code;
       try { localStorage.setItem('yuyu_hd_keymap_v1', JSON.stringify(userBindings)); } catch {}
@@ -582,22 +607,25 @@ window.addEventListener('keydown', (e) => {
 
   if (e.code === 'Escape') {
     e.preventDefault();
+    if (e.repeat) return;
     if (drawerMoves.classList.contains('open') || modalSettings.classList.contains('open')) closeAllModals();
     else openModal(modalSettings);
     return;
   }
   if (e.code === 'KeyM') {
     e.preventDefault();
+    if (e.repeat) return;
     if (drawerMoves.classList.contains('open')) closeAllModals();
     else openModal(drawerMoves);
     return;
   }
   if (pausedByUI) return;
 
-  if (e.code === 'KeyH') { cycleStyleMode(); return; }
-  if (e.code === 'F5') { e.preventDefault(); saveState(0); return; }
+  if (e.code === 'KeyH') { if (!e.repeat) cycleStyleMode(); return; }
+  if (e.code === 'F5') { e.preventDefault(); if (!e.repeat) saveState(0); return; }
   if (e.code === 'F8') {
     e.preventDefault();
+    if (e.repeat) return;
     const s = saveStore.get(0);
     loadState(s?.bytes || null, 0);
     return;
@@ -606,8 +634,10 @@ window.addEventListener('keydown', (e) => {
   if (keyToBit[e.code]) {
     e.preventDefault();
     pressedKeys.add(e.code);
-    latchedPadP1 |= keyToBit[e.code];
-    latchFramesLeft = 4;
+    if (!e.repeat) {
+      latchedPadP1 |= keyToBit[e.code];
+      latchFramesLeft = 4;
+    }
     recomputeKeyPad();
   }
 });
@@ -641,6 +671,9 @@ function loadState(bytes, slotIdx = null) {
   const ptr = mod._gpgx_get_state_ptr();
   mod.HEAPU8.set(bytes, ptr);
   mod._gpgx_load_state();
+  audio.flushBuffer();
+  charsHD.resetTemporalState();
+  charSelectHD.resetSession();
   hudHD.resetCombatTrackers();
   applyHDToggles();
   if (slotIdx !== null) {
@@ -670,6 +703,9 @@ brandHome.addEventListener('click',   () => {
   audio.init();
   if (mod) {
     mod._gpgx_reset();
+    audio.flushBuffer();
+    charsHD.resetTemporalState();
+    charSelectHD.resetSession();
     hudHD.resetCombatTrackers();
     applyHDToggles();
     audio.playUiClick(600);
@@ -689,7 +725,16 @@ document.getElementById('btn-jump-vs').addEventListener('click', () => {
 });
 document.getElementById('btn-reset').addEventListener('click', () => {
   audio.init();
-  if (mod) { mod._gpgx_reset(); hudHD.resetCombatTrackers(); applyHDToggles(); closeAllModals(); showToast('已重启游戏'); }
+  if (mod) {
+    mod._gpgx_reset();
+    audio.flushBuffer();
+    charsHD.resetTemporalState();
+    charSelectHD.resetSession();
+    hudHD.resetCombatTrackers();
+    applyHDToggles();
+    closeAllModals();
+    showToast('已重启游戏');
+  }
 });
 
 btnMute.addEventListener('click', (e) => {

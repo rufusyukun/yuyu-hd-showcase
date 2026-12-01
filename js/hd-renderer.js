@@ -140,7 +140,15 @@ export class AllCharsHDRenderer {
   get activeBucket() {
     const b = this.styles[this.styleMode];
     if (b && b.loadedChars > 0) return b;
+    if (this.styles.manga.loadedChars > 0) return this.styles.manga;
     return this.styles.anime;
+  }
+
+  // Clear all temporal anti-flicker caches cleanly on loadState / reset / scene switch
+  resetTemporalState() {
+    this._shadowPersist = [];
+    this._vramHideGrace.clear();
+    this._lastFighterDraw.clear();
   }
 
   get loadedChars() {
@@ -238,6 +246,7 @@ export class AllCharsHDRenderer {
   _getCharHdMap(cid) {
     const pref = this.styles[this.styleMode];
     if (pref && pref.charManifests[cid]) return { bucket: pref, map: pref.charHdImages[cid], styleKey: this.styleMode };
+    if (this.styles.manga.charManifests[cid]) return { bucket: this.styles.manga, map: this.styles.manga.charHdImages[cid], styleKey: 'manga' };
     return { bucket: this.styles.anime, map: this.styles.anime.charHdImages[cid], styleKey: 'anime' };
   }
 
