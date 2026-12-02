@@ -20,6 +20,8 @@ export class HDBattleHUD {
       anime: new Map(), // cid -> HTMLImageElement (Preserved 1993 anime portraits!)
     };
     this.styleMode = 'manga';
+    this.mazokuYusuke = false;
+    this.mazokuPortrait = null;
     this.enabled = true;
     this.fxOverlayEnabled = true;
 
@@ -60,6 +62,11 @@ export class HDBattleHUD {
       );
       // Showcase web build: manga HD portraits only (zero 404s)
     }
+    tasks.push(
+      this._loadImg('./assets/hd/portraits/mazoku_yusuke.webp?v=mazoku_v1')
+        .then((img) => { this.mazokuPortrait = img; })
+        .catch(() => {})
+    );
     await Promise.all(tasks);
     return this.loadedCount;
   }
@@ -336,8 +343,11 @@ export class HDBattleHUD {
     ctx.fill();
     ctx.restore();
 
+    const isMazoku = (f.cid === 3 && this.mazokuYusuke && this.styleMode === 'manga');
     const activeMap = this.stylePortraits[this.styleMode];
-    const img = activeMap?.get(f.cid) || this.stylePortraits.manga.get(f.cid);
+    const img = (isMazoku && this.mazokuPortrait)
+      ? this.mazokuPortrait
+      : (activeMap?.get(f.cid) || this.stylePortraits.manga.get(f.cid));
     if (img) {
       ctx.save();
       this._roundRect(ctx, portX + 3, y + 3, portSize - 6, portSize - 6, 9);
@@ -380,14 +390,18 @@ export class HDBattleHUD {
     const spY = hpY + hpH + (compact ? 8 : 12);
     const spMax = spRatio >= 0.96;
 
+    const spColors = isMazoku
+      ? (spMax ? ['#ff98a8', '#d91636'] : (spRatio > 0.8 ? ['#ff5c78', '#990d28'] : ['#d9264a', '#52081a']))
+      : (spMax ? ['#fff6b0', '#38e59b'] : (spRatio > 0.8 ? ['#80ffff', '#38a8ff'] : ['#3be2ff', '#1c64ff']));
+
     this._drawBar(ctx, barX, spY, barW, spH, spRatio, spRatio, alignRight,
-      spMax ? ['#fff6b0', '#38e59b'] : (spRatio > 0.8 ? ['#80ffff', '#38a8ff'] : ['#3be2ff', '#1c64ff']),
-      'rgba(50, 140, 255, 0.45)', spMax ? '满' : '灵', spMax
+      spColors,
+      isMazoku ? 'rgba(220, 28, 60, 0.55)' : 'rgba(50, 140, 255, 0.45)', spMax ? (isMazoku ? '妖' : '满') : (isMazoku ? '妖' : '灵'), spMax
     );
 
     const nameY = spY + spH + (compact ? 24 : 32);
     const tag = f.isCpu ? 'CPU' : `${slotIdx + 1}P`;
-    const name = FULL_CN_NAMES[f.cid] || `角色${f.cid}`;
+    const name = isMazoku ? '魔人幽助' : (FULL_CN_NAMES[f.cid] || `角色${f.cid}`);
 
     ctx.save();
     ctx.font = `900 ${compact ? 16 : 22}px "Microsoft YaHei", "PingFang SC", sans-serif`;

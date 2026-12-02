@@ -355,14 +355,15 @@ export class HDCharSelectRenderer {
 
       // Draw crisp 1080P hovered fighter name cleanly inside the active player/COM bottom slot box!
       if (cur.hoveredCid !== undefined) {
-        this._drawSlotName(hudCtx, boxSlot, FULL_CN_NAMES[cur.hoveredCid] || '', color, false, scaleX, scaleY);
+        const fname = (cur.hoveredCid === 3 && charsHD.mazokuYusuke) ? '魔人幽助' : (FULL_CN_NAMES[cur.hoveredCid] || '');
+        this._drawSlotName(hudCtx, boxSlot, fname, color, false, scaleX, scaleY);
       }
     }
 
     // Also keep previously confirmed slot names (e.g. 1P's locked pick in slot 0 while picking COM in slot 1!)
     for (const [bSlot, cid] of this._lastHoverByBox.entries()) {
       if (activeBoxes.has(bSlot)) continue;
-      const fname = FULL_CN_NAMES[cid];
+      const fname = (cid === 3 && charsHD.mazokuYusuke) ? '魔人幽助' : FULL_CN_NAMES[cid];
       if (!fname) continue;
       this._drawSlotName(hudCtx, bSlot, `${fname} ✓`, CURSOR_COLORS[bSlot % CURSOR_COLORS.length], true, scaleX, scaleY);
     }

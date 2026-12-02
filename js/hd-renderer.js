@@ -46,6 +46,15 @@ export class AllCharsHDRenderer {
       anime: makeStyleBucket('./assets/hd/chars', '2k_v3'),
     };
     this.styleMode = 'manga';
+    this.mazokuYusuke = false;
+    this.mazokuPack = {
+      root: './assets/hd_manga/chars/mazoku_yusuke',
+      ver: 'mazoku_v2',
+      manifest: null,
+      images: new Map(),
+      loadPromise: null,
+      bustImg: null,
+    };
     this.enabled = true;
     this.bustsEnabled = true;
     this.showDebug = false;
@@ -197,7 +206,44 @@ export class AllCharsHDRenderer {
     setTimeout(() => {
       for (let cid = 0; cid < 11; cid++) this.ensureCharLoaded(cid, this.styleMode);
     }, 150);
+    // Quietly register Mazoku Yusuke alternate awakened form manifest & bust!
+    this._loadMazokuManifest();
     return { loadedChars: this.loadedChars, totalLoadedFrames: this.totalLoadedFrames };
+  }
+
+  async _loadMazokuManifest() {
+    try {
+      const mResp = await fetch(`${this.mazokuPack.root}/manifest.json?v=${this.mazokuPack.ver}`);
+      if (mResp.ok) this.mazokuPack.manifest = await mResp.json();
+    } catch {}
+    this._loadImg(`./assets/hd_manga/busts/mazoku_yusuke.webp?v=${this.mazokuPack.ver}`)
+      .then((img) => { this.mazokuPack.bustImg = img; })
+      .catch(() => {});
+  }
+
+  ensureMazokuLoaded() {
+    if (this.mazokuPack.loadPromise) return this.mazokuPack.loadPromise;
+    const run = async () => {
+      if (!this.mazokuPack.manifest) await this._loadMazokuManifest();
+      const man = this.mazokuPack.manifest;
+      if (!man) return;
+      const entries = Object.entries(man.frames || {});
+      await Promise.all(entries.map(([fidStr, info]) => {
+        const fid = Number(fidStr);
+        return this._loadImg(`${this.mazokuPack.root}/${info.file}?v=${this.mazokuPack.ver}`).then((img) => {
+          this.mazokuPack.images.set(fid, { img, info });
+        }).catch(() => {});
+      }));
+      this._maskDirty = true;
+    };
+    this.mazokuPack.loadPromise = run();
+    return this.mazokuPack.loadPromise;
+  }
+
+  setMazokuYusuke(enabled) {
+    this.mazokuYusuke = !!enabled;
+    if (this.mazokuYusuke) this.ensureMazokuLoaded();
+    this._maskDirty = true;
   }
 
   async _scanStyleManifest(styleKey, cid, slug) {
@@ -244,6 +290,9 @@ export class AllCharsHDRenderer {
   }
 
   _getCharHdMap(cid) {
+    if (cid === 3 && this.mazokuYusuke && this.styleMode === 'manga' && this.mazokuPack.images.size > 0) {
+      return { bucket: this.styles.manga, map: this.mazokuPack.images, styleKey: 'manga' };
+    }
     const pref = this.styles[this.styleMode];
     if (pref && pref.charManifests[cid]) return { bucket: pref, map: pref.charHdImages[cid], styleKey: this.styleMode };
     if (this.styles.manga.charManifests[cid]) return { bucket: this.styles.manga, map: this.styles.manga.charHdImages[cid], styleKey: 'manga' };
@@ -645,7 +694,8 @@ export class AllCharsHDRenderer {
         const { map: hdMap } = this._getCharHdMap(inst.cid);
         const hdEntry = hdMap.get(inst.frameIdx);
         const hasHD = !!hdEntry;
-        this.lastStats.activeFighters.push(`${inst.cnName}#${inst.frameIdx}${(this.enabled && hasHD) ? '(HD)' : '(原版)'}`);
+        const dispName = (inst.cid === 3 && this.mazokuYusuke && this.styleMode === 'manga') ? '魔人幽助' : inst.cnName;
+        this.lastStats.activeFighters.push(`${dispName}#${inst.frameIdx}${(this.enabled && hasHD) ? '(HD)' : '(原版)'}`);
 
         if (this.enabled && hasHD) {
           this.lastStats.hdHits++;
@@ -773,7 +823,9 @@ export class AllCharsHDRenderer {
 
       for (const item of drawList) {
         const { grp, bx, by, bw, bh, isRight, isCenter } = item;
-        const bustImg = bustBucket.bustImages.get(grp.cid) || this.styles.manga.bustImages.get(grp.cid);
+        const bustImg = (grp.cid === 3 && this.mazokuYusuke && this.styleMode === 'manga' && this.mazokuPack.bustImg)
+          ? this.mazokuPack.bustImg
+          : (bustBucket.bustImages.get(grp.cid) || this.styles.manga.bustImages.get(grp.cid));
         if (!bustImg) continue;
 
         for (const t of grp.vramTiles) vramHideMask[t] = 1;

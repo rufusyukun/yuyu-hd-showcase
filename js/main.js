@@ -1,12 +1,12 @@
-import { AudioStreamer, AUDIO_MODES } from './audio.js?v=prod_v15';
-import { AllCharsHDRenderer } from './hd-renderer.js?v=prod_v15';
-import { HDStageRenderer } from './hd-stage.js?v=prod_v15';
-import { HDBattleHUD } from './hd-hud.js?v=prod_v15';
-import { HDFXUpscaler } from './hd-fx.js?v=prod_v15';
-import { HDCharSelectRenderer } from './hd-charselect.js?v=prod_v15';
-import { HDMenuRenderer } from './hd-menus.js?v=prod_v15';
-import { CHARACTER_MOVELIST, SYSTEM_GUIDE } from './movelist.js?v=prod_v15';
-import { SaveSlotStore, captureCompositeThumbnail } from './save-store.js?v=prod_v15';
+import { AudioStreamer, AUDIO_MODES } from './audio.js?v=prod_v17';
+import { AllCharsHDRenderer } from './hd-renderer.js?v=prod_v17';
+import { HDStageRenderer } from './hd-stage.js?v=prod_v17';
+import { HDBattleHUD } from './hd-hud.js?v=prod_v17';
+import { HDFXUpscaler } from './hd-fx.js?v=prod_v17';
+import { HDCharSelectRenderer } from './hd-charselect.js?v=prod_v17';
+import { HDMenuRenderer } from './hd-menus.js?v=prod_v17';
+import { CHARACTER_MOVELIST, SYSTEM_GUIDE } from './movelist.js?v=prod_v17';
+import { SaveSlotStore, captureCompositeThumbnail } from './save-store.js?v=prod_v17';
 
 const MD_BTN = {
   UP: 0x0001, DOWN: 0x0002, LEFT: 0x0004, RIGHT: 0x0008,
@@ -102,6 +102,7 @@ const btnStyleManga  = document.getElementById('btn-style-manga');
 const btnStyleAnime  = document.getElementById('btn-style-anime');
 const btnStyleRaw    = document.getElementById('btn-style-raw');
 const btnQuickBattle = document.getElementById('btn-quick-battle');
+const btnMazoku      = document.getElementById('btn-mazoku');
 const btnMoves       = document.getElementById('btn-moves');
 const btnSettings    = document.getElementById('btn-settings');
 const btnMute        = document.getElementById('btn-mute');
@@ -218,6 +219,34 @@ function cycleStyleMode() {
   setStyleMode(STYLE_CYCLE[(idx + 1) % STYLE_CYCLE.length], true);
 }
 
+let mazokuActive = false;
+async function setMazokuMode(enabled, notify = false) {
+  mazokuActive = !!enabled;
+  if (mazokuActive && styleMode === 'raw') {
+    setStyleMode('manga', false);
+  }
+  charsHD.setMazokuYusuke(mazokuActive);
+  hudHD.mazokuYusuke = mazokuActive;
+  if (btnMazoku) {
+    btnMazoku.classList.toggle('active', mazokuActive);
+    btnMazoku.innerHTML = mazokuActive
+      ? '🔥 魔人幽助 ON <span class="k-hint">T</span>'
+      : '😈 魔人幽助 <span class="k-hint">T</span>';
+  }
+  if (mazokuActive) {
+    if (notify) {
+      audio.playHeavyImpact(1.1);
+      triggerScreenShake(5.5, 160);
+      showToast('🔥 魔族大隔世觉醒！已切换为【魔人幽助 · 黑红魔光丸】');
+    }
+    await charsHD.ensureMazokuLoaded();
+  } else if (notify) {
+    audio.playUiClick(620);
+    showToast('已还原为【浦饭幽助 · 普通形态】');
+  }
+  if (drawerMoves.classList.contains('open')) renderMoveList(selectedMoveCid);
+}
+
 function applyVideoPrefsToUI() {
   // Bloom
   rngBloom.value = String(videoPrefs.bloom);
@@ -303,23 +332,30 @@ function renderMoveList(focusCid = selectedMoveCid) {
   selectedMoveCid = focusCid;
   movesRosterEl.innerHTML = '';
   for (const ch of CHARACTER_MOVELIST) {
+    const isMaz = (ch.cid === 3 && mazokuActive);
+    const portSlug = isMaz ? 'mazoku_yusuke' : ch.slug;
+    const dispName = isMaz ? '魔人幽助' : ch.name;
     const btn = document.createElement('button');
     btn.className = 'roster-tab' + (ch.cid === selectedMoveCid ? ' active' : '');
     btn.innerHTML = `
-      <img src="./assets/hd/portraits/${ch.slug}.webp?v=yt_port_v2" alt="${ch.name}" />
+      <img src="./assets/hd/portraits/${portSlug}.webp?v=mazoku_v1" alt="${dispName}" />
       <div>
-        <div class="rt-name">${ch.name}</div>
-        <div class="rt-tag">${ch.cid === activeP1Cid ? '当前出战' : '100% HD'}</div>
+        <div class="rt-name">${dispName}</div>
+        <div class="rt-tag">${ch.cid === activeP1Cid ? '当前出战' : (isMaz ? '魔族觉醒' : '100% HD')}</div>
       </div>`;
     btn.addEventListener('click', () => { audio.playUiClick(580); renderMoveList(ch.cid); });
     movesRosterEl.appendChild(btn);
   }
 
   const cur = CHARACTER_MOVELIST.find(c => c.cid === selectedMoveCid) || CHARACTER_MOVELIST[0];
+  const curIsMaz = (cur.cid === 3 && mazokuActive);
+  const curPortSlug = curIsMaz ? 'mazoku_yusuke' : cur.slug;
+  const curDispName = curIsMaz ? '魔人幽助（魔族大隔世觉醒）' : cur.name;
+  const curTitle    = curIsMaz ? '雷禅血脉完全觉醒 · 及小腿长发动态打击 · 黑红妖气魔光丸' : cur.title;
   const movesHtml = cur.moves.map(m => `
     <div class="move-item ${m.type === '超灵击' ? 'super' : ''}">
       <div class="move-top">
-        <span class="move-name"><span class="move-type">${m.type}</span>${m.name}</span>
+        <span class="move-name"><span class="move-type">${m.type}</span>${curIsMaz ? m.name.replace(/灵丸/g, '黑红魔光丸') : m.name}</span>
         <span class="move-cmd">${m.cmd}</span>
       </div>
       <div class="move-desc">${m.desc}</div>
@@ -338,10 +374,10 @@ function renderMoveList(focusCid = selectedMoveCid) {
 
   movesDetailEl.innerHTML = `
     <div class="char-banner">
-      <img src="./assets/hd/portraits/${cur.slug}.webp?v=yt_port_v2" alt="${cur.name}" />
+      <img src="./assets/hd/portraits/${curPortSlug}.webp?v=mazoku_v1" alt="${curDispName}" />
       <div>
-        <h3>${cur.name}</h3>
-        <p>${cur.title}</p>
+        <h3>${curDispName}</h3>
+        <p>${curTitle}</p>
       </div>
     </div>
     ${movesHtml}
@@ -622,6 +658,7 @@ window.addEventListener('keydown', (e) => {
   if (pausedByUI) return;
 
   if (e.code === 'KeyH') { if (!e.repeat) cycleStyleMode(); return; }
+  if (e.code === 'KeyT') { if (!e.repeat) setMazokuMode(!mazokuActive, true); return; }
   if (e.code === 'F5') { e.preventDefault(); if (!e.repeat) saveState(0); return; }
   if (e.code === 'F8') {
     e.preventDefault();
@@ -697,6 +734,13 @@ btnQuickBattle.addEventListener('click', (e) => {
   const st = arenaBattleStateBytes || quickBattleStateBytes;
   if (st) { loadState(st); audio.playUiClick(760); showToast('已直达：暗黑武术会高清实战'); }
 });
+if (btnMazoku) {
+  btnMazoku.addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    audio.init();
+    setMazokuMode(!mazokuActive, true);
+  });
+}
 btnMoves.addEventListener('click',    (e) => { e.currentTarget.blur(); openModal(drawerMoves); });
 btnSettings.addEventListener('click', (e) => { e.currentTarget.blur(); openModal(modalSettings); });
 brandHome.addEventListener('click',   () => {
@@ -806,6 +850,9 @@ async function boot() {
     ? reqStyle
     : (STYLE_CYCLE.includes(videoPrefs.style) ? videoPrefs.style : 'manga');
   setStyleMode(initialStyle, false);
+  if (urlParams.get('mazoku') === '1') {
+    await setMazokuMode(true, false);
+  }
 
   if (urlParams.get('select') === '1' && charSelectStateBytes) {
     loadState(charSelectStateBytes);
@@ -932,6 +979,8 @@ async function boot() {
           }
 
           if (stageActive && styleMode !== 'raw') {
+            const hasYusuke = allFighters.some(f => f.cid === 3);
+            fxUpscaler.demonEnergyMode = !!(mazokuActive && hasYusuke && styleMode === 'manga');
             fxUpscaler.render(dst, vw, vh, baseCtx);
           } else {
             offCtx.putImageData(offImgData, 0, 0);

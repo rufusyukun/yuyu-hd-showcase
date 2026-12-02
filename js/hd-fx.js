@@ -9,6 +9,7 @@ export class HDFXUpscaler {
     this.w = 320;
     this.h = 224;
     this.bloomStrength = 0.72; // 可在设置面板实时调节 (0 ~ 1.2)
+    this.demonEnergyMode = false; // 魔人幽助觉醒态：将青蓝灵丸飞行道具实时重映射为黑红魔光丸！
     this._initBuffers(this.w, this.h);
   }
 
@@ -144,9 +145,50 @@ export class HDFXUpscaler {
     dstCtx.restore();
   }
 
-  // Battle FX & Round Banners (4x Scale2x + Dual-Stage Luminous Energy Bloom!)
+  // Battle FX & Round Banners (4x Scale2x + Dual-Stage Luminous Energy Bloom + optional Mazoku Black-Crimson Spirit Gun!)
   render(srcBytes, vw, vh, dstCtx) {
-    this._runUpscale(srcBytes, vw, vh, dstCtx, true);
+    if (!this.demonEnergyMode) {
+      this._runUpscale(srcBytes, vw, vh, dstCtx, true);
+      return;
+    }
+    if (vw !== this.w || vh !== this.h) this._initBuffers(vw, vh);
+    if (!this.demonBuf || this.demonBuf.length !== vw * vh * 4) {
+      this.demonBuf = new Uint8Array(vw * vh * 4);
+    }
+    const db = this.demonBuf;
+    const len = vw * vh * 4;
+    for (let i = 0; i < len; i += 4) {
+      const a = srcBytes[i + 3];
+      if (a === 0) {
+        db[i] = db[i + 1] = db[i + 2] = db[i + 3] = 0;
+        continue;
+      }
+      const r = srcBytes[i], g = srcBytes[i + 1], b = srcBytes[i + 2];
+      // Remap cyan/ice-blue Spirit Gun energy projectiles into Black-Crimson Demon Gun!
+      if (b > r + 26 && b > 96) {
+        const lum = (r + g + b) / 3;
+        if (lum > 185) {
+          // Blinding crimson-white core
+          db[i]     = 255;
+          db[i + 1] = Math.min(220, Math.max(40, Math.round((lum - 170) * 2.6)));
+          db[i + 2] = Math.min(200, Math.max(55, Math.round((lum - 165) * 2.2)));
+        } else if (lum > 110) {
+          // Vivid crimson middle flame
+          db[i]     = Math.min(245, Math.round(lum * 1.28 + 30));
+          db[i + 1] = Math.max(8, Math.round((lum - 105) * 0.45));
+          db[i + 2] = Math.max(24, Math.round((lum - 95) * 0.72));
+        } else {
+          // Deep pitch-black / dark blood-crimson outer demon rim
+          db[i]     = Math.max(22, Math.round(lum * 0.65));
+          db[i + 1] = 4;
+          db[i + 2] = Math.max(12, Math.round(lum * 0.25));
+        }
+        db[i + 3] = a;
+      } else {
+        db[i] = r; db[i + 1] = g; db[i + 2] = b; db[i + 3] = a;
+      }
+    }
+    this._runUpscale(db, vw, vh, dstCtx, true);
   }
 
   // Sub-Menu / Options / Victory Bitmap Chinese Text (Crisp 4x Scale2x, ZERO bloom blur!)

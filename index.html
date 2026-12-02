@@ -159,6 +159,19 @@
       box-shadow: 0 4px 14px rgba(33, 118, 191, 0.35);
     }
     .nav-btn.primary:hover:not(:disabled) { filter: brightness(1.1); }
+    .nav-btn.mazoku-btn {
+      background: linear-gradient(135deg, rgba(64, 14, 28, 0.92), rgba(24, 14, 34, 0.94));
+      border-color: rgba(255, 84, 118, 0.52);
+      color: #ffd6df;
+    }
+    .nav-btn.mazoku-btn:hover:not(:disabled) { border-color: #ff476e; background: linear-gradient(135deg, rgba(112, 18, 42, 0.95), rgba(40, 14, 48, 0.95)); }
+    .nav-btn.mazoku-btn.active {
+      background: linear-gradient(135deg, #b81034, #3d0618);
+      border-color: #ffcf5c;
+      color: #fff6db;
+      font-weight: 800;
+      box-shadow: 0 0 18px rgba(255, 38, 86, 0.55);
+    }
     .nav-btn.icon-only { padding: 6px 10px; }
     .nav-btn .k-hint {
       font-size: 10px;
@@ -574,6 +587,7 @@
         <button id="btn-style-raw" class="style-btn">🕹️ 1994原版对比</button>
       </div>
       <button id="btn-quick-battle" class="nav-btn primary" disabled>⚡ 秒进实战</button>
+      <button id="btn-mazoku" class="nav-btn mazoku-btn" title="按 T 键一键切换 浦饭幽助 / 魔人幽助（及小腿长发 + 黑红魔光丸）">😈 魔人幽助 <span class="k-hint">T</span></button>
       <button id="btn-moves" class="nav-btn">📜 出招表 <span class="k-hint">M</span></button>
       <button id="btn-settings" class="nav-btn">🎮 设置 <span class="k-hint">Esc</span></button>
       <button id="btn-mute" class="nav-btn icon-only" title="声音开关">🔊</button>
@@ -605,7 +619,7 @@
         <span><b>移动</b> <kbd>WASD</kbd>/<kbd>↑↓←→</kbd></span>
         <span><b>轻攻/防/跳</b> <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></span>
         <span><b>重击/换线</b> <kbd>U</kbd><kbd>I</kbd><kbd>O</kbd></span>
-        <span><b>快捷</b> <kbd>Enter</kbd>开始 · <kbd>H</kbd>画风 · <kbd>M</kbd>出招表 · <kbd>Esc</kbd>设置</span>
+        <span><b>快捷</b> <kbd>Enter</kbd>开始 · <kbd>H</kbd>画风 · <kbd>T</kbd>魔人觉醒 · <kbd>M</kbd>出招表 · <kbd>Esc</kbd>设置</span>
       </div>
     </footer>
   </main>
@@ -736,6 +750,6 @@
   </div>
 
   <script src="./wasm/gpgx_hd.js"></script>
-  <script type="module" src="./js/main.js?v=prod_v15"></script>
+  <script type="module" src="./js/main.js?v=prod_v17"></script>
 </body>
 </html>
