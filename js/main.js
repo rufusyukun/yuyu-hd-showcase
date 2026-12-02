@@ -1,12 +1,12 @@
-import { AudioStreamer, AUDIO_MODES } from './audio.js?v=prod_v17';
-import { AllCharsHDRenderer } from './hd-renderer.js?v=prod_v17';
-import { HDStageRenderer } from './hd-stage.js?v=prod_v17';
-import { HDBattleHUD } from './hd-hud.js?v=prod_v17';
-import { HDFXUpscaler } from './hd-fx.js?v=prod_v17';
-import { HDCharSelectRenderer } from './hd-charselect.js?v=prod_v17';
-import { HDMenuRenderer } from './hd-menus.js?v=prod_v17';
-import { CHARACTER_MOVELIST, SYSTEM_GUIDE } from './movelist.js?v=prod_v17';
-import { SaveSlotStore, captureCompositeThumbnail } from './save-store.js?v=prod_v17';
+import { AudioStreamer, AUDIO_MODES } from './audio.js?v=prod_v18';
+import { AllCharsHDRenderer } from './hd-renderer.js?v=prod_v18';
+import { HDStageRenderer } from './hd-stage.js?v=prod_v18';
+import { HDBattleHUD } from './hd-hud.js?v=prod_v18';
+import { HDFXUpscaler } from './hd-fx.js?v=prod_v18';
+import { HDCharSelectRenderer } from './hd-charselect.js?v=prod_v18';
+import { HDMenuRenderer } from './hd-menus.js?v=prod_v18';
+import { CHARACTER_MOVELIST, SYSTEM_GUIDE } from './movelist.js?v=prod_v18';
+import { SaveSlotStore, captureCompositeThumbnail } from './save-store.js?v=prod_v18';
 
 const MD_BTN = {
   UP: 0x0001, DOWN: 0x0002, LEFT: 0x0004, RIGHT: 0x0008,

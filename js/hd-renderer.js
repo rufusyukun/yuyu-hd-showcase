@@ -49,7 +49,7 @@ export class AllCharsHDRenderer {
     this.mazokuYusuke = false;
     this.mazokuPack = {
       root: './assets/hd_manga/chars/mazoku_yusuke',
-      ver: 'mazoku_v2',
+      ver: 'mazoku_v3',
       manifest: null,
       images: new Map(),
       loadPromise: null,
