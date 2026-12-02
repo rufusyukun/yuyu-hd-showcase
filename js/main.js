@@ -1,12 +1,12 @@
-import { AudioStreamer, AUDIO_MODES } from './audio.js?v=prod_v18';
-import { AllCharsHDRenderer } from './hd-renderer.js?v=prod_v18';
-import { HDStageRenderer } from './hd-stage.js?v=prod_v18';
-import { HDBattleHUD } from './hd-hud.js?v=prod_v18';
-import { HDFXUpscaler } from './hd-fx.js?v=prod_v18';
-import { HDCharSelectRenderer } from './hd-charselect.js?v=prod_v18';
-import { HDMenuRenderer } from './hd-menus.js?v=prod_v18';
-import { CHARACTER_MOVELIST, SYSTEM_GUIDE } from './movelist.js?v=prod_v18';
-import { SaveSlotStore, captureCompositeThumbnail } from './save-store.js?v=prod_v18';
+import { AudioStreamer, AUDIO_MODES } from './audio.js?v=prod_v19';
+import { AllCharsHDRenderer } from './hd-renderer.js?v=prod_v19';
+import { HDStageRenderer } from './hd-stage.js?v=prod_v19';
+import { HDBattleHUD } from './hd-hud.js?v=prod_v19';
+import { HDFXUpscaler } from './hd-fx.js?v=prod_v19';
+import { HDCharSelectRenderer } from './hd-charselect.js?v=prod_v19';
+import { HDMenuRenderer } from './hd-menus.js?v=prod_v19';
+import { CHARACTER_MOVELIST, SYSTEM_GUIDE } from './movelist.js?v=prod_v19';
+import { SaveSlotStore, captureCompositeThumbnail } from './save-store.js?v=prod_v19';
 
 const MD_BTN = {
   UP: 0x0001, DOWN: 0x0002, LEFT: 0x0004, RIGHT: 0x0008,
@@ -222,7 +222,7 @@ function cycleStyleMode() {
 let mazokuActive = false;
 async function setMazokuMode(enabled, notify = false) {
   mazokuActive = !!enabled;
-  if (mazokuActive && styleMode === 'raw') {
+  if (mazokuActive && styleMode !== 'manga') {
     setStyleMode('manga', false);
   }
   charsHD.setMazokuYusuke(mazokuActive);
@@ -936,6 +936,8 @@ async function boot() {
       let menuRes = { active: false, mode: null, label: '' };
 
       if (isCharSelect && charSelectHD.loaded) {
+        baseCanvas.style.zIndex = '2';
+        hdCanvas.style.zIndex = '3';
         mod._gpgx_set_hd_bg_transparent(1);
         mod._gpgx_set_hd_hide_top_lines(0);
         charSelectHD.render(mod, charsHD, stageCtx, hdCtx, hudCtx, allFighters, vw, vh);
@@ -950,6 +952,8 @@ async function boot() {
         mod._gpgx_set_hd_bg_transparent(stageActive ? 1 : 0);
 
         if (isStageSelect && stageActive && styleMode !== 'raw' && hudHD.enabled) {
+          baseCanvas.style.zIndex = '2';
+          hdCanvas.style.zIndex = '3';
           mod._gpgx_set_hd_hide_top_lines(0);
           baseCtx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
           hdCtx.clearRect(0, 0, hdCanvas.width, hdCanvas.height);
@@ -979,10 +983,15 @@ async function boot() {
           }
 
           if (stageActive && styleMode !== 'raw') {
-            const hasYusuke = allFighters.some(f => f.cid === 3);
-            fxUpscaler.demonEnergyMode = !!(mazokuActive && hasYusuke && styleMode === 'manga');
-            fxUpscaler.render(dst, vw, vh, baseCtx);
+            // 实战中将特效层(#base-canvas)置于角色层(#hd-canvas)之上，避免灵丸蓄力球/枪口爆发/受击火花被角色贴图遮挡！
+            baseCanvas.style.zIndex = '3';
+            hdCanvas.style.zIndex = '2';
+            const yusukeBases = allFighters.filter(f => f.cid === 3).map(f => f.vramBase);
+            fxUpscaler.demonEnergyMode = !!(mazokuActive && yusukeBases.length > 0 && styleMode !== 'raw');
+            fxUpscaler.render(dst, vw, vh, baseCtx, mod, yusukeBases);
           } else {
+            baseCanvas.style.zIndex = '2';
+            hdCanvas.style.zIndex = '3';
             offCtx.putImageData(offImgData, 0, 0);
             baseCtx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
             baseCtx.imageSmoothingEnabled = (styleMode !== 'raw');
@@ -991,6 +1000,8 @@ async function boot() {
           charsHD.renderOverlay(mod, hdCtx, allFighters, hdCanvas.width / vw, hdCanvas.height / vh, stageActive);
         }
       } else {
+        baseCanvas.style.zIndex = '2';
+        hdCanvas.style.zIndex = '3';
         mod._gpgx_set_hd_hide_top_lines(0);
         charsHD.renderOverlay(mod, hdCtx, allFighters, hdCanvas.width / vw, hdCanvas.height / vh);
 
