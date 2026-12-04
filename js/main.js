@@ -1,12 +1,12 @@
-import { AudioStreamer, AUDIO_MODES } from './audio.js?v=prod_v19';
-import { AllCharsHDRenderer } from './hd-renderer.js?v=prod_v19';
-import { HDStageRenderer } from './hd-stage.js?v=prod_v19';
-import { HDBattleHUD } from './hd-hud.js?v=prod_v19';
-import { HDFXUpscaler } from './hd-fx.js?v=prod_v19';
-import { HDCharSelectRenderer } from './hd-charselect.js?v=prod_v19';
-import { HDMenuRenderer } from './hd-menus.js?v=prod_v19';
-import { CHARACTER_MOVELIST, SYSTEM_GUIDE } from './movelist.js?v=prod_v19';
-import { SaveSlotStore, captureCompositeThumbnail } from './save-store.js?v=prod_v19';
+import { AudioStreamer, AUDIO_MODES } from './audio.js?v=prod_v20';
+import { AllCharsHDRenderer } from './hd-renderer.js?v=prod_v20';
+import { HDStageRenderer } from './hd-stage.js?v=prod_v20';
+import { HDBattleHUD } from './hd-hud.js?v=prod_v20';
+import { HDFXUpscaler } from './hd-fx.js?v=prod_v20';
+import { HDCharSelectRenderer } from './hd-charselect.js?v=prod_v20';
+import { HDMenuRenderer } from './hd-menus.js?v=prod_v20';
+import { CHARACTER_MOVELIST, SYSTEM_GUIDE } from './movelist.js?v=prod_v20';
+import { SaveSlotStore, captureCompositeThumbnail } from './save-store.js?v=prod_v20';
 
 const MD_BTN = {
   UP: 0x0001, DOWN: 0x0002, LEFT: 0x0004, RIGHT: 0x0008,
@@ -103,6 +103,12 @@ const btnStyleAnime  = document.getElementById('btn-style-anime');
 const btnStyleRaw    = document.getElementById('btn-style-raw');
 const btnQuickBattle = document.getElementById('btn-quick-battle');
 const btnMazoku      = document.getElementById('btn-mazoku');
+const btnTopReset    = document.getElementById('btn-top-reset');
+const btnTogglePad   = document.getElementById('btn-toggle-pad');
+const btnPadReset    = document.getElementById('btn-pad-reset');
+const btnPadBattle   = document.getElementById('btn-pad-battle');
+const dpadRingEl     = document.getElementById('dpad-ring');
+const dpadPuckEl     = document.getElementById('dpad-puck');
 const btnMoves       = document.getElementById('btn-moves');
 const btnSettings    = document.getElementById('btn-settings');
 const btnMute        = document.getElementById('btn-mute');
@@ -147,6 +153,11 @@ let running = false;
 let pausedByUI = false;
 let styleMode = 'manga';
 let padStateP1 = 0;
+let touchDpadMask = 0;
+let touchBtnsMask = 0;
+let touchPadP1 = 0;
+let dpadPointerId = null;
+const activeTouchBtns = new Map(); // pointerId -> { el, bit }
 let latchedPadP1 = 0;
 let latchFramesLeft = 0;
 let pressedKeys = new Set();
@@ -453,11 +464,34 @@ function renderKeyBindings() {
   });
 }
 
+function recomputeTouchPad() {
+  let bm = 0;
+  for (const entry of activeTouchBtns.values()) bm |= entry.bit;
+  touchBtnsMask = bm;
+  touchPadP1 = touchDpadMask | touchBtnsMask;
+}
+
+function resetDpadVisual() {
+  touchDpadMask = 0;
+  dpadPointerId = null;
+  if (dpadPuckEl) {
+    dpadPuckEl.style.transform = 'translate(0px, 0px)';
+    dpadPuckEl.classList.remove('active');
+  }
+  if (dpadRingEl) {
+    dpadRingEl.querySelectorAll('.dpad-dir').forEach(el => el.classList.remove('active'));
+  }
+  recomputeTouchPad();
+}
+
 function clearAllInputs() {
   pressedKeys.clear();
   padStateP1 = 0;
   latchedPadP1 = 0;
   latchFramesLeft = 0;
+  for (const entry of activeTouchBtns.values()) entry.el.classList.remove('pressed');
+  activeTouchBtns.clear();
+  resetDpadVisual();
 }
 
 function openModal(el) {
@@ -728,11 +762,35 @@ chkStage.addEventListener('change', () => applyHDToggles());
 chkHud.addEventListener('change',   () => applyHDToggles());
 chkDebug.addEventListener('change', () => applyHDToggles());
 
-btnQuickBattle.addEventListener('click', (e) => {
-  e.currentTarget.blur();
+function resetGame(msg = '🔄 游戏已复位，返回主标题') {
+  audio.init();
+  if (!mod) return;
+  mod._gpgx_reset();
+  audio.flushBuffer();
+  clearAllInputs();
+  charsHD.resetTemporalState();
+  charSelectHD.resetSession();
+  hudHD.resetCombatTrackers();
+  applyHDToggles();
+  closeAllModals();
+  audio.playUiClick(600);
+  showToast(msg);
+}
+
+function quickJumpBattle() {
   audio.init();
   const st = arenaBattleStateBytes || quickBattleStateBytes;
-  if (st) { loadState(st); audio.playUiClick(760); showToast('已直达：暗黑武术会高清实战'); }
+  if (st) {
+    loadState(st);
+    closeAllModals();
+    audio.playUiClick(760);
+    showToast('已直达：暗黑武术会高清实战');
+  }
+}
+
+btnQuickBattle.addEventListener('click', (e) => {
+  e.currentTarget.blur();
+  quickJumpBattle();
 });
 if (btnMazoku) {
   btnMazoku.addEventListener('click', (e) => {
@@ -741,45 +799,191 @@ if (btnMazoku) {
     setMazokuMode(!mazokuActive, true);
   });
 }
+if (btnTopReset) {
+  btnTopReset.addEventListener('click', (e) => {
+    e.currentTarget.blur();
+    resetGame('🔄 游戏已复位，返回主标题');
+  });
+}
+if (btnPadReset) {
+  btnPadReset.addEventListener('click', (e) => {
+    e.preventDefault();
+    resetGame('🔄 游戏已复位，返回主标题');
+  });
+}
+if (btnPadBattle) {
+  btnPadBattle.addEventListener('click', (e) => {
+    e.preventDefault();
+    quickJumpBattle();
+  });
+}
+
+// =========================================================================
+// Mobile / Touch Outside-Screen Virtual Gamepad (8-Way Slide D-Pad + 6 Buttons)
+// =========================================================================
+function setTouchPadVisible(visible, save = false, notify = false) {
+  document.body.classList.toggle('touch-pad-on', !!visible);
+  if (btnTogglePad) {
+    btnTogglePad.classList.toggle('active', !!visible);
+    btnTogglePad.textContent = visible ? '🕹️ 隐藏手柄' : '🕹️ 虚拟手柄';
+  }
+  if (!visible) clearAllInputs();
+  if (save) {
+    try { localStorage.setItem('yuyu_hd_touchpad_v1', visible ? 'on' : 'off'); } catch {}
+  }
+  if (notify) {
+    audio.playUiClick(visible ? 700 : 540);
+    showToast(visible ? '🕹️ 已开启屏幕外虚拟手柄（支持多点触控搓招）' : '已隐藏虚拟手柄');
+  }
+}
+
+(function initTouchGamepad() {
+  let savedPref = null;
+  try { savedPref = localStorage.getItem('yuyu_hd_touchpad_v1'); } catch {}
+  const isMobileLike = (
+    (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ||
+    navigator.maxTouchPoints > 0 ||
+    window.innerWidth <= 900
+  );
+  const initialVisible = savedPref ? (savedPref === 'on') : isMobileLike;
+  setTouchPadVisible(initialVisible, false, false);
+
+  if (btnTogglePad) {
+    btnTogglePad.addEventListener('click', (e) => {
+      e.currentTarget.blur();
+      audio.init();
+      const next = !document.body.classList.contains('touch-pad-on');
+      setTouchPadVisible(next, true, true);
+    });
+  }
+
+  // 1) 8-Way Smooth Sliding D-Pad (supports smooth ↓ -> ↘ -> → Spirit Gun motion!)
+  if (dpadRingEl) {
+    const dirEls = {
+      UP:    dpadRingEl.querySelector('[data-dir="UP"]'),
+      DOWN:  dpadRingEl.querySelector('[data-dir="DOWN"]'),
+      LEFT:  dpadRingEl.querySelector('[data-dir="LEFT"]'),
+      RIGHT: dpadRingEl.querySelector('[data-dir="RIGHT"]'),
+    };
+    const updateDpadFromPoint = (clientX, clientY) => {
+      const rect = dpadRingEl.getBoundingClientRect();
+      const cx = rect.left + rect.width * 0.5;
+      const cy = rect.top + rect.height * 0.5;
+      const dx = clientX - cx;
+      const dy = clientY - cy;
+      const radius = rect.width * 0.5;
+      const dist = Math.hypot(dx, dy);
+      const deadzone = radius * 0.14;
+      const maxPull = radius * 0.48;
+      const pull = Math.min(dist, maxPull);
+      const ang = Math.atan2(dy, dx);
+
+      if (dpadPuckEl) {
+        const px = dist > 1 ? Math.cos(ang) * pull : 0;
+        const py = dist > 1 ? Math.sin(ang) * pull : 0;
+        dpadPuckEl.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
+        dpadPuckEl.classList.toggle('active', dist >= deadzone);
+      }
+
+      let mask = 0;
+      if (dist >= deadzone) {
+        // 8-way sector division (each diagonal gets a generous 45° cone so ↓↘→ is effortless!)
+        const deg = (ang * 180 / Math.PI + 360) % 360;
+        if (deg >= 337.5 || deg < 22.5)        mask = MD_BTN.RIGHT;
+        else if (deg >= 22.5  && deg < 67.5)   mask = MD_BTN.DOWN | MD_BTN.RIGHT;
+        else if (deg >= 67.5  && deg < 112.5)  mask = MD_BTN.DOWN;
+        else if (deg >= 112.5 && deg < 157.5)  mask = MD_BTN.DOWN | MD_BTN.LEFT;
+        else if (deg >= 157.5 && deg < 202.5)  mask = MD_BTN.LEFT;
+        else if (deg >= 202.5 && deg < 247.5)  mask = MD_BTN.UP | MD_BTN.LEFT;
+        else if (deg >= 247.5 && deg < 292.5)  mask = MD_BTN.UP;
+        else                                   mask = MD_BTN.UP | MD_BTN.RIGHT;
+      }
+
+      if (mask !== touchDpadMask) {
+        touchDpadMask = mask;
+        if (mask) {
+          latchedPadP1 |= mask;
+          latchFramesLeft = Math.max(latchFramesLeft, 2);
+        }
+        recomputeTouchPad();
+      }
+      if (dirEls.UP)    dirEls.UP.classList.toggle('active', !!(mask & MD_BTN.UP));
+      if (dirEls.DOWN)  dirEls.DOWN.classList.toggle('active', !!(mask & MD_BTN.DOWN));
+      if (dirEls.LEFT)  dirEls.LEFT.classList.toggle('active', !!(mask & MD_BTN.LEFT));
+      if (dirEls.RIGHT) dirEls.RIGHT.classList.toggle('active', !!(mask & MD_BTN.RIGHT));
+    };
+
+    dpadRingEl.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.init();
+      if (dpadPointerId !== null) return;
+      dpadPointerId = e.pointerId;
+      dpadRingEl.setPointerCapture?.(e.pointerId);
+      updateDpadFromPoint(e.clientX, e.clientY);
+      navigator.vibrate?.(8);
+    });
+    dpadRingEl.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== dpadPointerId) return;
+      e.preventDefault();
+      updateDpadFromPoint(e.clientX, e.clientY);
+    });
+    const endDpad = (e) => {
+      if (e.pointerId !== dpadPointerId) return;
+      e.preventDefault();
+      resetDpadVisual();
+    };
+    dpadRingEl.addEventListener('pointerup', endDpad);
+    dpadRingEl.addEventListener('pointercancel', endDpad);
+    dpadRingEl.addEventListener('lostpointercapture', endDpad);
+  }
+
+  // 2) Multi-Touch Action Buttons (A/B/C/X/Y/Z + START + MODE)
+  document.querySelectorAll('.pad-wing [data-btn]').forEach((btn) => {
+    const keyName = btn.dataset.btn;
+    const bit = MD_BTN[keyName];
+    if (!bit) return;
+
+    btn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.init();
+      btn.setPointerCapture?.(e.pointerId);
+      activeTouchBtns.set(e.pointerId, { el: btn, bit });
+      btn.classList.add('pressed');
+      latchedPadP1 |= bit;
+      latchFramesLeft = Math.max(latchFramesLeft, 4);
+      recomputeTouchPad();
+      navigator.vibrate?.(10);
+    });
+
+    const releaseBtn = (e) => {
+      if (!activeTouchBtns.has(e.pointerId)) return;
+      e.preventDefault();
+      activeTouchBtns.delete(e.pointerId);
+      let stillHeld = false;
+      for (const entry of activeTouchBtns.values()) {
+        if (entry.el === btn) { stillHeld = true; break; }
+      }
+      if (!stillHeld) btn.classList.remove('pressed');
+      recomputeTouchPad();
+    };
+    btn.addEventListener('pointerup', releaseBtn);
+    btn.addEventListener('pointercancel', releaseBtn);
+    btn.addEventListener('lostpointercapture', releaseBtn);
+  });
+})();
+
 btnMoves.addEventListener('click',    (e) => { e.currentTarget.blur(); openModal(drawerMoves); });
 btnSettings.addEventListener('click', (e) => { e.currentTarget.blur(); openModal(modalSettings); });
-brandHome.addEventListener('click',   () => {
-  audio.init();
-  if (mod) {
-    mod._gpgx_reset();
-    audio.flushBuffer();
-    charsHD.resetTemporalState();
-    charSelectHD.resetSession();
-    hudHD.resetCombatTrackers();
-    applyHDToggles();
-    audio.playUiClick(600);
-    showToast('已返回主标题');
-  }
-});
+brandHome.addEventListener('click',   () => resetGame('🔄 已返回主标题'));
 
-document.getElementById('btn-jump-arena').addEventListener('click', () => {
-  const st = arenaBattleStateBytes || quickBattleStateBytes;
-  if (st) { loadState(st); closeAllModals(); audio.playUiClick(740); showToast('已直达：暗黑武术会实战'); }
-});
+document.getElementById('btn-jump-arena').addEventListener('click', () => quickJumpBattle());
 document.getElementById('btn-jump-select').addEventListener('click', () => {
   if (charSelectStateBytes) { loadState(charSelectStateBytes); closeAllModals(); audio.playUiClick(700); showToast('已直达：11人全高清选人界面'); }
 });
 document.getElementById('btn-jump-vs').addEventListener('click', () => {
   if (vsScreenStateBytes) { loadState(vsScreenStateBytes); closeAllModals(); audio.playUiClick(700); showToast('已直达：VS 对决过场'); }
 });
-document.getElementById('btn-reset').addEventListener('click', () => {
-  audio.init();
-  if (mod) {
-    mod._gpgx_reset();
-    audio.flushBuffer();
-    charsHD.resetTemporalState();
-    charSelectHD.resetSession();
-    hudHD.resetCombatTrackers();
-    applyHDToggles();
-    closeAllModals();
-    showToast('已重启游戏');
-  }
-});
+document.getElementById('btn-reset').addEventListener('click', () => resetGame('🔄 游戏已复位重启'));
 
 btnMute.addEventListener('click', (e) => {
   e.currentTarget.blur();
@@ -891,7 +1095,7 @@ async function boot() {
     let stepped = false;
     while (acc >= FRAME_MS) {
       acc -= FRAME_MS;
-      const effectivePad = padStateP1 | (latchFramesLeft > 0 ? latchedPadP1 : 0) | pollGamepad();
+      const effectivePad = padStateP1 | touchPadP1 | (latchFramesLeft > 0 ? latchedPadP1 : 0) | pollGamepad();
       if (latchFramesLeft > 0) {
         latchFramesLeft--;
         if (latchFramesLeft === 0) latchedPadP1 = 0;

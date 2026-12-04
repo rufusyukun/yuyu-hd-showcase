@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
   <title>幽游白书：魔强统一战 · HD Remaster</title>
   <link rel="icon" type="image/png" href="./assets/hd_manga/ui/app_icon.png" />
@@ -569,6 +569,316 @@
     }
     @keyframes bootspin { to { transform: rotate(360deg); } }
     .boot-tip { font-size: 14px; font-weight: 700; color: #ffe599; letter-spacing: 0.6px; }
+
+    /* ===================================================================== */
+    /* Mobile & Touch Outside-Screen Virtual Gamepad (掌机级屏幕外虚拟手柄) */
+    /* ===================================================================== */
+    .nav-btn, .style-btn { touch-action: manipulation; }
+    .nav-btn.reset-btn {
+      background: linear-gradient(135deg, rgba(64, 34, 18, 0.92), rgba(34, 18, 18, 0.94));
+      border-color: rgba(255, 174, 82, 0.48);
+      color: #ffe3ba;
+    }
+    .nav-btn.reset-btn:hover:not(:disabled) {
+      border-color: #ffcf5c;
+      background: linear-gradient(135deg, rgba(102, 52, 22, 0.96), rgba(54, 24, 22, 0.96));
+    }
+    .nav-btn.pad-toggle-btn.active {
+      background: linear-gradient(135deg, rgba(24, 92, 148, 0.95), rgba(22, 128, 96, 0.92));
+      border-color: #6ef7c8;
+      color: #fff;
+    }
+
+    .play-deck {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .pad-wing {
+      display: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      touch-action: none;
+    }
+
+    /* 当虚拟手柄开启时（手机默认自动开启，PC 可点顶部按钮随时开关）：默认竖屏/下方掌机布局（完全在游戏画面外） */
+    body.touch-pad-on .play-deck {
+      width: min(1240px, 98vw);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto;
+      align-items: center;
+      justify-items: center;
+      gap: 10px;
+    }
+    body.touch-pad-on #viewport {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      width: min(1080px, 96vw, calc((100vh - 335px) * 320 / 224));
+    }
+    body.touch-pad-on #viewport.wide-16x9 {
+      width: min(1160px, 96vw, calc((100vh - 335px) * 16 / 9));
+    }
+    body.touch-pad-on .pad-wing {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      min-height: 186px;
+      padding: 12px 10px;
+      border-radius: 16px;
+      background: linear-gradient(160deg, rgba(16, 23, 42, 0.94), rgba(9, 13, 25, 0.96));
+      border: 1px solid rgba(130, 166, 230, 0.28);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 12px 30px rgba(0,0,0,0.5);
+    }
+    body.touch-pad-on .pad-wing-left  { grid-column: 1; grid-row: 2; }
+    body.touch-pad-on .pad-wing-right { grid-column: 2; grid-row: 2; }
+
+    /* 八向滑动搓招十字摇杆 */
+    .dpad-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      touch-action: none;
+    }
+    .dpad-ring {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 42%, rgba(34, 48, 82, 0.95), rgba(11, 16, 30, 0.98) 72%);
+      border: 2px solid rgba(125, 165, 235, 0.34);
+      box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.7), 0 0 20px rgba(82, 176, 255, 0.14);
+      touch-action: none;
+    }
+    .dpad-cross-h, .dpad-cross-v {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(140, 178, 240, 0.14);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+    .dpad-cross-h { width: 92px; height: 28px; }
+    .dpad-cross-v { width: 28px; height: 92px; }
+    .dpad-dir {
+      position: absolute;
+      font-size: 14px;
+      font-weight: 800;
+      color: rgba(190, 212, 252, 0.65);
+      pointer-events: none;
+      transition: color 0.06s, transform 0.06s, text-shadow 0.06s;
+    }
+    .dpad-dir.d-up    { top: 10px; left: 50%; transform: translateX(-50%); }
+    .dpad-dir.d-down  { bottom: 10px; left: 50%; transform: translateX(-50%); }
+    .dpad-dir.d-left  { left: 12px; top: 50%; transform: translateY(-50%); }
+    .dpad-dir.d-right { right: 12px; top: 50%; transform: translateY(-50%); }
+    .dpad-dir.active  { color: #38e59b; text-shadow: 0 0 12px rgba(56, 229, 155, 0.95); }
+    .dpad-puck {
+      position: absolute;
+      left: 50%; top: 50%;
+      width: 48px; height: 48px;
+      margin: -24px 0 0 -24px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #4e699c, #1a2542 74%);
+      border: 2px solid rgba(170, 206, 255, 0.55);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.65), inset 0 1px 3px rgba(255,255,255,0.3);
+      pointer-events: none;
+      transition: transform 0.04s linear, border-color 0.08s;
+    }
+    .dpad-puck.active {
+      border-color: #38e59b;
+      box-shadow: 0 0 18px rgba(56, 229, 155, 0.65), 0 6px 14px rgba(0, 0, 0, 0.65);
+    }
+    .pad-caption {
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    /* 世嘉 MD 经典双排六键街机布局 */
+    .btn-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .btn-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-row-top  { transform: translateX(-6px); }
+    .btn-row-main { transform: translateX(6px); }
+
+    .t-act-btn {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 2px solid rgba(140, 178, 240, 0.4);
+      background: radial-gradient(circle at 35% 28%, rgba(44, 60, 98, 0.96), rgba(16, 24, 44, 0.98));
+      color: #f4f7ff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.05;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6), inset 0 1px 2px rgba(255,255,255,0.22);
+      transition: transform 0.05s ease, filter 0.05s ease, box-shadow 0.05s ease;
+    }
+    .btn-row-top .t-act-btn { width: 48px; height: 48px; }
+    .t-act-btn b { font-size: 17px; font-weight: 800; }
+    .btn-row-top .t-act-btn b { font-size: 14px; }
+    .t-act-btn span { font-size: 10px; color: rgba(225, 236, 255, 0.82); margin-top: 1px; }
+
+    .t-btn-a { border-color: rgba(56, 229, 155, 0.72); background: radial-gradient(circle at 35% 28%, #1d8a5e, #0c3d2c); }
+    .t-btn-b { border-color: rgba(82, 176, 255, 0.72); background: radial-gradient(circle at 35% 28%, #1d64ad, #0d2b52); }
+    .t-btn-c { border-color: rgba(255, 198, 76, 0.78); background: radial-gradient(circle at 35% 28%, #b37317, #4f2f08); }
+    .t-btn-x { border-color: rgba(255, 102, 134, 0.65); background: radial-gradient(circle at 35% 28%, #8f2441, #3b1020); }
+    .t-btn-y { border-color: rgba(176, 128, 255, 0.65); background: radial-gradient(circle at 35% 28%, #5b319c, #241345); }
+    .t-btn-z { border-color: rgba(94, 234, 212, 0.65); background: radial-gradient(circle at 35% 28%, #197478, #0b3438); }
+
+    .t-act-btn.pressed {
+      transform: scale(0.91);
+      filter: brightness(1.32);
+      box-shadow: 0 0 18px rgba(255, 207, 92, 0.75), inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 手柄底部快捷功能条（开始 / 模式 / 复位 / 秒进实战） */
+    .pad-sys-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+    .t-sys-btn {
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(135, 170, 230, 0.36);
+      background: rgba(26, 36, 62, 0.95);
+      color: #e9f0ff;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: none;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.45);
+    }
+    .t-sys-btn.pressed, .t-sys-btn:active {
+      transform: scale(0.94);
+      filter: brightness(1.25);
+      border-color: var(--gold);
+    }
+    .t-start-btn  { background: linear-gradient(135deg, #275fa8, #1a3766); border-color: rgba(110, 184, 255, 0.65); }
+    .t-reset-btn  { background: linear-gradient(135deg, #8a3d1c, #4a1c12); border-color: rgba(255, 174, 82, 0.65); color: #ffe7c2; }
+    .t-battle-btn { background: linear-gradient(135deg, #1b8c60, #1a5e96); border-color: rgba(94, 242, 182, 0.65); color: #eafff6; }
+
+    /* 手机竖屏专属优化（<= 780px） */
+    @media (max-width: 780px) {
+      body {
+        padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
+        gap: 6px;
+      }
+      .game-bar {
+        width: 100%;
+        padding: 6px 8px;
+        gap: 6px;
+        border-radius: 11px;
+      }
+      .brand-logo { height: 28px; }
+      .brand-sub, #hd-badge { display: none; }
+      .bar-actions { gap: 5px; width: 100%; justify-content: flex-start; }
+      .style-btn { padding: 5px 8px; font-size: 11px; }
+      .nav-btn { padding: 5px 8px; font-size: 11.5px; border-radius: 8px; }
+      .nav-btn .k-hint { display: none; }
+      body.touch-pad-on .play-deck {
+        width: 100%;
+        gap: 6px;
+      }
+      body.touch-pad-on #viewport,
+      body.touch-pad-on #viewport.wide-16x9 {
+        width: 100%;
+        border-radius: 10px;
+      }
+      body.touch-pad-on .pad-wing {
+        min-height: 174px;
+        padding: 9px 6px;
+        border-radius: 12px;
+      }
+      .dpad-ring { width: 122px; height: 122px; }
+      .dpad-puck { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
+      .t-act-btn { width: 49px; height: 49px; }
+      .btn-row-top .t-act-btn { width: 43px; height: 43px; }
+      .btn-row { gap: 7px; }
+      .btn-row-top  { transform: translateX(-3px); }
+      .btn-row-main { transform: translateX(3px); }
+      .pad-caption { font-size: 9.5px; }
+      .t-sys-btn { padding: 6px 9px; font-size: 11px; }
+      body.touch-pad-on .key-legend { display: none; }
+      .footer-bar { width: 100%; padding: 5px 10px; font-size: 11px; }
+    }
+
+    /* 手机横屏 Switch 掌机模式：左右双翼分布于游戏屏幕外两侧，中间画面 100% 无遮挡！ */
+    @media (orientation: landscape) and (max-height: 560px) {
+      body {
+        padding: 4px calc(6px + env(safe-area-inset-right, 0px)) 4px calc(6px + env(safe-area-inset-left, 0px));
+        gap: 4px;
+        overflow: hidden;
+      }
+      .game-bar {
+        width: 100%;
+        padding: 4px 8px;
+        gap: 6px;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        border-radius: 9px;
+      }
+      .brand { display: none; }
+      .bar-actions { flex-wrap: nowrap; width: 100%; justify-content: center; gap: 5px; }
+      .style-btn, .nav-btn { white-space: nowrap; padding: 4px 8px; font-size: 11px; }
+      .nav-btn .k-hint { display: none; }
+      .stage-wrap { gap: 0; justify-content: center; min-height: 0; }
+      body.touch-pad-on .play-deck {
+        width: 100%;
+        height: calc(100vh - 48px);
+        display: grid;
+        grid-template-columns: minmax(150px, 185px) minmax(0, 1fr) minmax(168px, 200px);
+        grid-template-rows: 1fr;
+        align-items: center;
+        justify-items: center;
+        gap: 8px;
+      }
+      body.touch-pad-on .pad-wing-left  { grid-column: 1; grid-row: 1; height: 100%; min-height: 0; justify-content: center; padding: 8px 6px; }
+      body.touch-pad-on #viewport,
+      body.touch-pad-on #viewport.wide-16x9 {
+        grid-column: 2;
+        grid-row: 1;
+        width: min(100%, calc((100vh - 54px) * 320 / 224));
+        max-height: calc(100vh - 54px);
+        border-radius: 10px;
+      }
+      body.touch-pad-on .pad-wing-right { grid-column: 3; grid-row: 1; height: 100%; min-height: 0; justify-content: center; padding: 8px 6px; }
+      .dpad-ring { width: 124px; height: 124px; }
+      .dpad-puck { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
+      .pad-caption { display: none; }
+      .t-act-btn { width: 48px; height: 48px; }
+      .btn-row-top .t-act-btn { width: 42px; height: 42px; }
+      .btn-row { gap: 6px; }
+      .footer-bar { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -588,6 +898,8 @@
       </div>
       <button id="btn-quick-battle" class="nav-btn primary" disabled>⚡ 秒进实战</button>
       <button id="btn-mazoku" class="nav-btn mazoku-btn" title="按 T 键一键切换 浦饭幽助 / 魔人幽助（及小腿长发 + 黑红魔光丸）">😈 魔人幽助 <span class="k-hint">T</span></button>
+      <button id="btn-top-reset" class="nav-btn reset-btn" title="一键复位重启游戏回到主标题">🔄 复位</button>
+      <button id="btn-toggle-pad" class="nav-btn pad-toggle-btn" title="显示或隐藏屏幕外虚拟手柄（手机自动开启）">🕹️ 虚拟手柄</button>
       <button id="btn-moves" class="nav-btn">📜 出招表 <span class="k-hint">M</span></button>
       <button id="btn-settings" class="nav-btn">🎮 设置 <span class="k-hint">Esc</span></button>
       <button id="btn-mute" class="nav-btn icon-only" title="声音开关">🔊</button>
@@ -596,18 +908,60 @@
   </header>
 
   <main class="stage-wrap">
-    <div id="viewport">
-      <canvas id="stage-canvas" width="1920" height="1344"></canvas>
-      <canvas id="base-canvas"  width="1920" height="1344"></canvas>
-      <canvas id="hd-canvas"    width="1920" height="1344"></canvas>
-      <canvas id="hud-canvas"   width="1920" height="1344"></canvas>
-      <div id="screen-filter"></div>
-      <div id="boot-splash">
-        <img src="./assets/hd_manga/ui/game_logo.webp?v=ui_v1" alt="幽游白书 魔强统一战 HD" />
-        <div class="boot-spinner"></div>
-        <div class="boot-tip">正在加载全高清复刻引擎与 2K 漫画资源...</div>
+    <div class="play-deck" id="play-deck">
+      <!-- 左侧虚拟方向区（竖屏在画面正下方左半区，横屏在画面左侧外部，绝不遮挡画面） -->
+      <div class="pad-wing pad-wing-left" id="pad-wing-left" aria-label="方向摇杆控制区">
+        <div class="dpad-zone" id="touch-dpad">
+          <div class="dpad-ring" id="dpad-ring">
+            <span class="dpad-dir d-up" data-dir="UP">▲</span>
+            <span class="dpad-dir d-down" data-dir="DOWN">▼</span>
+            <span class="dpad-dir d-left" data-dir="LEFT">◀</span>
+            <span class="dpad-dir d-right" data-dir="RIGHT">▶</span>
+            <div class="dpad-cross-h"></div>
+            <div class="dpad-cross-v"></div>
+            <div class="dpad-puck" id="dpad-puck"></div>
+          </div>
+          <div class="pad-caption">滑动八向搓招 · ↓↘→发波</div>
+        </div>
+        <div class="pad-sys-row">
+          <button type="button" class="t-sys-btn t-start-btn" data-btn="START">▶ 开始/确认</button>
+          <button type="button" class="t-sys-btn" data-btn="MODE">模式</button>
+        </div>
       </div>
-      <div id="toast"></div>
+
+      <div id="viewport">
+        <canvas id="stage-canvas" width="1920" height="1344"></canvas>
+        <canvas id="base-canvas"  width="1920" height="1344"></canvas>
+        <canvas id="hd-canvas"    width="1920" height="1344"></canvas>
+        <canvas id="hud-canvas"   width="1920" height="1344"></canvas>
+        <div id="screen-filter"></div>
+        <div id="boot-splash">
+          <img src="./assets/hd_manga/ui/game_logo.webp?v=ui_v1" alt="幽游白书 魔强统一战 HD" />
+          <div class="boot-spinner"></div>
+          <div class="boot-tip">正在加载全高清复刻引擎与 2K 漫画资源...</div>
+        </div>
+        <div id="toast"></div>
+      </div>
+
+      <!-- 右侧虚拟六键动作区（竖屏在画面正下方右半区，横屏在画面右侧外部，支持多点触控） -->
+      <div class="pad-wing pad-wing-right" id="pad-wing-right" aria-label="动作按键控制区">
+        <div class="btn-cluster">
+          <div class="btn-row btn-row-top">
+            <button type="button" class="t-act-btn t-btn-x" data-btn="X"><b>X</b><span>重拳</span></button>
+            <button type="button" class="t-act-btn t-btn-y" data-btn="Y"><b>Y</b><span>重脚</span></button>
+            <button type="button" class="t-act-btn t-btn-z" data-btn="Z"><b>Z</b><span>换线</span></button>
+          </div>
+          <div class="btn-row btn-row-main">
+            <button type="button" class="t-act-btn t-btn-a" data-btn="A"><b>A</b><span>轻攻</span></button>
+            <button type="button" class="t-act-btn t-btn-b" data-btn="B"><b>B</b><span>防御</span></button>
+            <button type="button" class="t-act-btn t-btn-c" data-btn="C"><b>C</b><span>跳跃</span></button>
+          </div>
+        </div>
+        <div class="pad-sys-row">
+          <button type="button" class="t-sys-btn t-reset-btn" id="btn-pad-reset">🔄 复位</button>
+          <button type="button" class="t-sys-btn t-battle-btn" id="btn-pad-battle">⚡ 秒进实战</button>
+        </div>
+      </div>
     </div>
 
     <footer class="footer-bar">
@@ -750,6 +1104,6 @@
   </div>
 
   <script src="./wasm/gpgx_hd.js"></script>
-  <script type="module" src="./js/main.js?v=prod_v19"></script>
+  <script type="module" src="./js/main.js?v=prod_v20"></script>
 </body>
 </html>
